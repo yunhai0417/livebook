@@ -301,6 +301,18 @@ BOOKS = {
         "first_body_index": 7,
         "page_offset": 6,
     },
+    "shengwu-7s": {
+        "code": "b7a",
+        "title": "生物 七年级上册",
+        "publisher": "人民教育出版社",
+        "pdf": pdf_path("shengwu-7s"),
+        "toc": toc_path("shengwu-7s"),
+        "first_body_index": 9,   # 第一单元章首页（印刷页 1）
+        "page_offset": 8,        # 印刷页码 = PDF 页序 - 8
+        # 课本目录页的印刷页码，依次为章（或综合实践项目）首页和各节首页；顶层不收“单元”，两层的 book.json 放不下
+        "printed_pages": [[2, 2, 7], [12, 12, 18, 23, 28], [33, 33, 38, 43, 46], [51],
+                          [58, 58, 65], [73, 73, 79], [98, 98, 103, 109, 114], [120], [122, 122, 127]],
+    },
 }
 
 HI_HEIGHT = 2048

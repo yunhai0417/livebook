@@ -1,0 +1,250 @@
+[
+ {
+  "id": "2846d080-c0d8-48d2-9531-bd74e613c88e",
+  "title": "第一章 认识生物",
+  "rich_title": "第一章 认识生物",
+  "custom_properties": {
+   "tree_type": "teachingmaterials"
+  },
+  "child_nodes": [
+   {
+    "id": "2ebc3006-6916-453e-ab63-7e9cc2c8bd2f",
+    "title": "第一节 观察周边环境中的生物",
+    "rich_title": "第一节 观察周边环境中的生物",
+    "custom_properties": {
+     "tree_type": "teachingmaterials"
+    }
+   },
+   {
+    "id": "16f4149b-0042-4e84-b929-a5e4d2aa4057",
+    "title": "第二节 生物的特征",
+    "rich_title": "第二节 生物的特征",
+    "custom_properties": {
+     "tree_type": "teachingmaterials"
+    }
+   }
+  ]
+ },
+ {
+  "id": "0eed414a-a9a9-406f-a71c-8680950664b2",
+  "title": "第二章 认识细胞",
+  "rich_title": "第二章 认识细胞",
+  "custom_properties": {
+   "tree_type": "teachingmaterials"
+  },
+  "child_nodes": [
+   {
+    "id": "1ea41839-e197-4613-8f84-5f09baf5f96c",
+    "title": "第一节 学习使用显微镜",
+    "rich_title": "第一节 学习使用显微镜",
+    "custom_properties": {
+     "tree_type": "teachingmaterials"
+    }
+   },
+   {
+    "id": "1e958623-5616-47d6-a6f8-ce01e2571d51",
+    "title": "第二节 植物细胞",
+    "rich_title": "第二节 植物细胞",
+    "custom_properties": {
+     "tree_type": "teachingmaterials"
+    }
+   },
+   {
+    "id": "1fe84ab4-aa03-44f8-87df-3b88d005791d",
+    "title": "第三节 动物细胞",
+    "rich_title": "第三节 动物细胞",
+    "custom_properties": {
+     "tree_type": "teachingmaterials"
+    }
+   },
+   {
+    "id": "a7e3e856-809c-4b86-9477-aebcefd19189",
+    "title": "第四节 细胞的生活",
+    "rich_title": "第四节 细胞的生活",
+    "custom_properties": {
+     "tree_type": "teachingmaterials"
+    }
+   }
+  ]
+ },
+ {
+  "id": "925131e2-83cc-4d96-9d56-178d2403eb4a",
+  "title": "第三章 从细胞到生物体",
+  "rich_title": "第三章 从细胞到生物体",
+  "custom_properties": {
+   "tree_type": "teachingmaterials"
+  },
+  "child_nodes": [
+   {
+    "id": "c09271be-632e-4ddd-8e12-a513e383144a",
+    "title": "第一节 细胞通过分裂产生新细胞",
+    "rich_title": "第一节 细胞通过分裂产生新细胞",
+    "custom_properties": {
+     "tree_type": "teachingmaterials"
+    }
+   },
+   {
+    "id": "9a70beea-153c-482d-946a-c31789c8b2ac",
+    "title": "第二节 动物体的结构层次",
+    "rich_title": "第二节 动物体的结构层次",
+    "custom_properties": {
+     "tree_type": "teachingmaterials"
+    }
+   },
+   {
+    "id": "9ee4418d-f0e5-4fbd-b841-948ed8c738f8",
+    "title": "第三节 植物体的结构层次",
+    "rich_title": "第三节 植物体的结构层次",
+    "custom_properties": {
+     "tree_type": "teachingmaterials"
+    }
+   },
+   {
+    "id": "c79937df-c037-4d1c-b279-d3bf2a148ca0",
+    "title": "第四节 单细胞生物",
+    "rich_title": "第四节 单细胞生物",
+    "custom_properties": {
+     "tree_type": "teachingmaterials"
+    }
+   }
+  ]
+ },
+ {
+  "id": "ed587ee2-c8f5-42f0-8e63-471fb9ebfb62",
+  "title": "综合实践项目 制作细胞模型",
+  "rich_title": "综合实践项目 制作细胞模型",
+  "custom_properties": {
+   "tree_type": "teachingmaterials"
+  },
+  "child_nodes": []
+ },
+ {
+  "id": "3eaf6760-0055-40e6-b733-14eb1baa1869",
+  "title": "第一章 藻类与植物的类群",
+  "rich_title": "第一章 藻类与植物的类群",
+  "custom_properties": {
+   "tree_type": "teachingmaterials"
+  },
+  "child_nodes": [
+   {
+    "id": "b4fae738-6c3f-40c2-8daa-b89c986c79c1",
+    "title": "第一节 藻类、苔藓植物和蕨类植物",
+    "rich_title": "第一节 藻类、苔藓植物和蕨类植物",
+    "custom_properties": {
+     "tree_type": "teachingmaterials"
+    }
+   },
+   {
+    "id": "11bb03df-0ec5-4a3b-abed-edf8897f5fe4",
+    "title": "第二节 种子植物",
+    "rich_title": "第二节 种子植物",
+    "custom_properties": {
+     "tree_type": "teachingmaterials"
+    }
+   }
+  ]
+ },
+ {
+  "id": "5c94b62c-5d84-4bf2-9a44-1108e95e25d5",
+  "title": "第二章 动物的类群",
+  "rich_title": "第二章 动物的类群",
+  "custom_properties": {
+   "tree_type": "teachingmaterials"
+  },
+  "child_nodes": [
+   {
+    "id": "e0d925de-cbe8-41a3-8dc3-90b24d07b137",
+    "title": "第一节 无脊椎动物",
+    "rich_title": "第一节 无脊椎动物",
+    "custom_properties": {
+     "tree_type": "teachingmaterials"
+    }
+   },
+   {
+    "id": "b202a4a3-9f60-4fd1-968f-66c7cfe8743a",
+    "title": "第二节 脊椎动物",
+    "rich_title": "第二节 脊椎动物",
+    "custom_properties": {
+     "tree_type": "teachingmaterials"
+    }
+   }
+  ]
+ },
+ {
+  "id": "5288131e-ca52-47e5-9277-a2860d2e000b",
+  "title": "第三章 微生物",
+  "rich_title": "第三章 微生物",
+  "custom_properties": {
+   "tree_type": "teachingmaterials"
+  },
+  "child_nodes": [
+   {
+    "id": "ba37991e-4d13-413c-ac10-7c4db07f1145",
+    "title": "第一节 微生物的分布",
+    "rich_title": "第一节 微生物的分布",
+    "custom_properties": {
+     "tree_type": "teachingmaterials"
+    }
+   },
+   {
+    "id": "92726adb-6053-49af-afa6-0e1f11d78118",
+    "title": "第二节 细菌",
+    "rich_title": "第二节 细菌",
+    "custom_properties": {
+     "tree_type": "teachingmaterials"
+    }
+   },
+   {
+    "id": "e33fe0d8-a2fa-4386-9c9a-cb44d8c6c929",
+    "title": "第三节 真菌",
+    "rich_title": "第三节 真菌",
+    "custom_properties": {
+     "tree_type": "teachingmaterials"
+    }
+   },
+   {
+    "id": "f32593eb-2978-4ab9-91d3-aab7bbfe0d43",
+    "title": "第四节 病毒",
+    "rich_title": "第四节 病毒",
+    "custom_properties": {
+     "tree_type": "teachingmaterials"
+    }
+   }
+  ]
+ },
+ {
+  "id": "0d14e1ff-ed92-45be-8ac6-bca2608667bc",
+  "title": "综合实践项目 利用细菌或真菌制作发酵食品",
+  "rich_title": "综合实践项目 利用细菌或真菌制作发酵食品",
+  "custom_properties": {
+   "tree_type": "teachingmaterials"
+  },
+  "child_nodes": []
+ },
+ {
+  "id": "2ff8c6e7-ec22-4a28-a211-29cf155f952a",
+  "title": "第四章 生物分类的方法",
+  "rich_title": "第四章 生物分类的方法",
+  "custom_properties": {
+   "tree_type": "teachingmaterials"
+  },
+  "child_nodes": [
+   {
+    "id": "dde2a73a-9549-4558-b872-cc08ae1776bb",
+    "title": "第一节 尝试对生物进行分类",
+    "rich_title": "第一节 尝试对生物进行分类",
+    "custom_properties": {
+     "tree_type": "teachingmaterials"
+    }
+   },
+   {
+    "id": "a4127abd-744c-4d4c-95cd-b2ad97f174c7",
+    "title": "第二节 从种到界",
+    "rich_title": "第二节 从种到界",
+    "custom_properties": {
+     "tree_type": "teachingmaterials"
+    }
+   }
+  ]
+ }
+]

@@ -38,6 +38,7 @@ export const SUBJECTS = {
   化学: { color: '#6a58b0', side: 0x5d58a6 },
   地理: { color: '#2f8f7a', side: 0x3f8c78 },
   数学: { color: '#1f93b8', side: 0x2f97bb },
+  生物: { color: '#3f9e46', side: 0x3f9e46 },
 };
 const OTHER = { color: '#7a6a4a', side: 0x8a7a5a };
 export const subjectOf = (title) => title.split(' ')[0];
@@ -77,6 +78,15 @@ const bookPaths = new Map([
   ['shuxue-7s', '/math/pep/grade-7-vol-1'],
   ['shuxue-8s', '/math/pep/grade-8-vol-1'],
   ['shuxue-8x', '/math/pep/grade-8-vol-2'],
+  ['shengwu-7s', '/biology/pep/grade-7-vol-1'],
+  ['shengwu-7x', '/biology/pep/grade-7-vol-2'],
+  ['shengwu-8s', '/biology/pep/grade-8-vol-1'],
+  ['shengwu-8x', '/biology/pep/grade-8-vol-2'],
+  ['shengwu-bx1', '/biology/pep/compulsory-1'],
+  ['shengwu-bx2', '/biology/pep/compulsory-2'],
+  ['shengwu-xb1', '/biology/pep/selective-compulsory-1'],
+  ['shengwu-xb2', '/biology/pep/selective-compulsory-2'],
+  ['shengwu-xb3', '/biology/pep/selective-compulsory-3'],
 ]);
 
 export const bookHref = (id) => OFFLINE ? `?book=${id}` : bookPaths.get(id) ?? `/?book=${id}`;          // 还没定路径的书：照旧用 ?book=

@@ -4826,5 +4826,86 @@
     "label": "问题 · 翻开活页"
    }
   ]
+ },
+ "shengwu-7s": {
+  "id": "shengwu-7s",
+  "title": "生物 七年级上册",
+  "base": "/books/shengwu-7s/",
+  "lessons": {
+   "microscope": {
+    "title": "光学显微镜",
+    "fig": "图1-11",
+    "sec": "学习使用显微镜"
+   }
+  },
+  "spots": [
+   {
+    "lesson": "microscope",
+    "page": 21,
+    "bbox": [
+     65,
+     315,
+     460,
+     655
+    ],
+    "label": "图1-11 · 翻开活页"
+   }
+  ]
+ },
+ "shengwu-7x": {
+  "id": "shengwu-7x",
+  "title": "生物 七年级下册",
+  "base": "/books/shengwu-7x/",
+  "lessons": {},
+  "spots": []
+ },
+ "shengwu-8s": {
+  "id": "shengwu-8s",
+  "title": "生物 八年级上册",
+  "base": "/books/shengwu-8s/",
+  "lessons": {},
+  "spots": []
+ },
+ "shengwu-8x": {
+  "id": "shengwu-8x",
+  "title": "生物 八年级下册",
+  "base": "/books/shengwu-8x/",
+  "lessons": {},
+  "spots": []
+ },
+ "shengwu-bx1": {
+  "id": "shengwu-bx1",
+  "title": "生物 必修1 分子与细胞",
+  "base": "/books/shengwu-bx1/",
+  "lessons": {},
+  "spots": []
+ },
+ "shengwu-bx2": {
+  "id": "shengwu-bx2",
+  "title": "生物 必修2 遗传与进化",
+  "base": "/books/shengwu-bx2/",
+  "lessons": {},
+  "spots": []
+ },
+ "shengwu-xb1": {
+  "id": "shengwu-xb1",
+  "title": "生物 选择性必修1 稳态与调节",
+  "base": "/books/shengwu-xb1/",
+  "lessons": {},
+  "spots": []
+ },
+ "shengwu-xb2": {
+  "id": "shengwu-xb2",
+  "title": "生物 选择性必修2 生物与环境",
+  "base": "/books/shengwu-xb2/",
+  "lessons": {},
+  "spots": []
+ },
+ "shengwu-xb3": {
+  "id": "shengwu-xb3",
+  "title": "生物 选择性必修3 生物技术与工程",
+  "base": "/books/shengwu-xb3/",
+  "lessons": {},
+  "spots": []
  }
 }
