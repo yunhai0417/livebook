@@ -1,5 +1,5 @@
 import { existsSync } from 'fs';
-// 用真实浏览器操作活页课本（给 reviewer / 自动化用）。开发服务器要先开着：npm run dev
+// 用真实浏览器操作神奇书架（给 reviewer / 自动化用）。开发服务器要先开着：npm run dev
 //
 // 用法：node tools/browse.mjs <url路径> <步骤文件.json | -> [输出目录]
 //   url 路径例：'/?book=wuli-8s#live=convex'、'/?book=wuli-8x#p=23'

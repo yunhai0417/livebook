@@ -50,7 +50,7 @@ async function bootBook(id, { stage = null, handoff = null } = {}) {
   const content = getBook(id);
   const manifest = await getManifest(content.id);
   $('#book-title').textContent = content.full;
-  document.title = `活页课本 · ${content.full}`;
+  document.title = `神奇书架 · ${content.full}`;
 
   stage ||= new Stage($('#c'));
   const source = await createPageSource(content, manifest);

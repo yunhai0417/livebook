@@ -8,7 +8,7 @@ import { requireTool } from './qa-deps.mjs';
 //   --published                          网站预览上检查所有已发布的课，跳过截图
 //   --par=6                              同时开几个页面（默认 6）
 // 截图在 /tmp/lb/smoke/<id>.png。
-// 测离线版：LB_URL=file:///…/dist-offline/physics/活页课本.html node tools/smoke.mjs ruler ohm
+// 测离线版：LB_URL=file:///…/dist-offline/physics/神奇书架.html node tools/smoke.mjs ruler ohm
 import fs from 'fs';
 import path from 'path';
 const { chromium } = requireTool('playwright-core');

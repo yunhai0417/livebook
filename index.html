@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>活页课本</title>
+  <title>神奇书架</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cpath d=%22M3 7q6-2 13 2v18q-7-4-13-2z%22 fill=%22%23f4ead8%22/%3E%3Cpath d=%22M29 7q-6-2-13 2v18q7-4 13-2z%22 fill=%22%23ff6a3d%22/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="/src/style.css" />
   <script>
@@ -32,13 +32,13 @@
 
   <div id="loader">
     <div class="loader-book"><i></i><i></i><i></i></div>
-    <p class="loader-title">活页课本</p>
+    <p class="loader-title">神奇书架</p>
     <p class="loader-msg">正在翻开书本…</p>
     <div class="loader-bar"><i></i></div>
   </div>
 
   <header id="hud-top">
-    <div class="brand"><b>活页课本</b><span id="book-title"></span></div>
+    <div class="brand"><b>神奇书架</b><span id="book-title"></span></div>
     <div class="hud-actions">
       <button id="btn-shelf" class="chip" title="回到书桌，换一本书">‹ 书桌</button>
       <button id="btn-globe" class="chip" title="地球目录：这本书的活页都在地球上" hidden>地球</button>
@@ -85,9 +85,9 @@
         if (shown && (shown.inLoader || !inLoader)) return; if (shown) shown.el.parentNode && shown.el.parentNode.removeChild(shown.el);
         var ua = navigator.userAgent, file = location.protocol === 'file:', wx = /MicroMessenger/i.test(ua);
         var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), android = /Android/i.test(ua), phone = ios || android;
-        var why = { gl: '这个浏览器打不开活页课本的 3D 画面。', old: '这个浏览器版本太旧，打不开活页课本。', load: '有些文件没下载下来，可能是网络不太好。', slow: '加载得有点久，可能是网络不太好，还在继续。' }[kind] || '活页课本没能打开。';
+        var why = { gl: '这个浏览器打不开神奇书架的 3D 画面。', old: '这个浏览器版本太旧，打不开神奇书架。', load: '有些文件没下载下来，可能是网络不太好。', slow: '加载得有点久，可能是网络不太好，还在继续。' }[kind] || '神奇书架没能打开。';
         var tips = [];
-        if (file) tips.push('把压缩包<b>解压到电脑上</b>，用新版的 Chrome 或 Edge 打开里面的“活页课本.html”，不要在聊天软件里直接预览。');
+        if (file) tips.push('把压缩包<b>解压到电脑上</b>，用新版的 Chrome 或 Edge 打开里面的“神奇书架.html”，不要在聊天软件里直接预览。');
         else {
           if (kind === 'load' || kind === 'slow') tips.push('看看网络通不通，再点<b>“刷新再试”</b>。还是不行的话：');
           if (wx) tips.push('在微信里：点右上角“···”，选<b>“在浏览器打开”</b>。');

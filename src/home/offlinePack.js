@@ -130,7 +130,7 @@ export function offlineButton({ link = false } = {}) {          // link：首页
       group, size,
       el('p', { textContent: '解压后，用 Chrome 或 Edge 打开对应科目的 HTML。' }),
       includes,
-      el('p', { className: 'imp-how', textContent: '离线版保存的是本次下载时的内容。活页课本会持续更新，想使用新内容，可以回到网站重新下载。关注“德里克的 AI 教学实验室”，了解更新消息。' }),
+      el('p', { className: 'imp-how', textContent: '离线版保存的是本次下载时的内容。神奇书架会持续更新，想使用新内容，可以回到网站重新下载。关注“德里克的 AI 教学实验室”，了解更新消息。' }),
       actions);
     render();
     imported = await allPdfs();
@@ -144,7 +144,7 @@ export function offlineButton({ link = false } = {}) {          // link：首页
     const plainNote = withoutPdfs ? el('p', { className: 'imp-how', textContent: '这次下载不带课本。打开离线版后，可以在书里导入课本 PDF。' }) : null;
     if (zipBytes != null) {
       downloadServerZip(single);
-      return started('双击里面的“活页课本.html”。', plainNote,
+      return started('双击里面的“神奇书架.html”。', plainNote,
         el('p', { className: 'imp-how', textContent: '下载进度在浏览器的下载栏里。' }));
     }
     const msg = el('p', { textContent: '正在下载离线版……' });
@@ -155,7 +155,7 @@ export function offlineButton({ link = false } = {}) {          // link：首页
     let currentSubject = single;
     try {
       // 1. 每科一个 HTML，逐科下载并显示进度。
-      const folder = '活页课本', files = [];
+      const folder = '神奇书架', files = [];
       for (const [i, subject] of subjects.entries()) {
         currentSubject = subject;
         const progress = (got) => {

@@ -115,7 +115,7 @@ export function openFeedback(context = {}) {
       const data=new FormData();
       data.set('diagnostics',feedbackDiagnostics());
       data.set('id',submissionId);data.set('message',message.value.trim());data.set('name',name.value.trim());data.set('contact',contact.value.trim() ? `${contactType.value === 'qq' ? 'QQ' : '微信'}：${contact.value.trim()}` : '');
-      data.set('source',[context.title || '活页课本首页',context.where,context.lesson].filter(Boolean).join(' · '));
+      data.set('source',[context.title || '神奇书架首页',context.where,context.lesson].filter(Boolean).join(' · '));
       data.set('page',location.origin+location.pathname+location.hash);
       let total=0;
       for(const image of images){const blob=await (await fetch(image.src)).blob();total+=blob.size;data.append('images',blob,image.name+(image.name.includes('.')?'':'.jpg'));}
@@ -130,7 +130,7 @@ export function openFeedback(context = {}) {
         h('h2',{id:'fb-title',tabindex:'-1'},'谢谢你，让活页更好一点'),
         h('p',{class:'fb-success-note',role:'status'},'反馈已收到。'),
         h('div',{class:'fb-success-summary'},
-          h('strong',{},context.title || '活页课本首页'),
+          h('strong',{},context.title || '神奇书架首页'),
           h('p',{},message.value.trim()),
           h('small',{},images.length ? `已附页面信息和 ${images.length} 张图片` : '已附页面信息')),
         back));
@@ -162,12 +162,12 @@ export function openFeedback(context = {}) {
         h('span',{},'公众号'),svg('<path d="M7 17 17 7M7 7h10v10"/>'))));
   dialog.append(
     h('button',{type:'button',class:'fb-close','aria-label':'关闭反馈',onclick:()=>dialog.close()},'×'),
-    h('header',{class:'fb-header'},h('span',{class:'fb-kicker'},'活页课本 / 反馈与建议'),
+    h('header',{class:'fb-header'},h('span',{class:'fb-kicker'},'神奇书架 / 反馈与建议'),
       h('h2',{id:'fb-title'},'让下一次使用，更顺手。'),
       h('p',{},'遇到的问题、想要的实验，都可以告诉我。')),
     h('div',{class:'fb-layout'},
       h('aside',{class:'fb-context'},h('span',{class:'fb-context-label'},'这条反馈来自'),
-        h('h3',{},context.title || '活页课本首页'),
+        h('h3',{},context.title || '神奇书架首页'),
         h('p',{},context.where || '书架与教材浏览'),
         h('div',{class:'fb-bound'},svg('<path d="m5 12 4 4L19 6"/>'),'页面信息已自动带上'),
         h('div',{class:'fb-divider'}),attach),

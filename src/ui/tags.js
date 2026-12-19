@@ -14,8 +14,12 @@ export function tag(text, cls = '', onClick) {
   if (onClick) el.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
   document.body.appendChild(el);
   const t = {
-    el, pos: new THREE.Vector3(), obj: null, visible: true,
+    el, pos: new THREE.Vector3(), obj: null, visible: true, ax: -50, ay: -50,
     at(x, y, z) { if (x.isVector3) this.pos.copy(x); else this.pos.set(x, y, z); return this; },
+    /** 锚在点的哪个部位（百分比）：默认居中；(-50, -100) = 底边贴着点 */
+    anchor(ax, ay) { this.ax = ax; this.ay = ay; return this; },
+    /** 不要接收指针：纸条浮在还能点的东西上面时用（指针穿过去，点到底下那层） */
+    noPointer() { this.pe = 'none'; return this; },
     follow(obj, offset = new THREE.Vector3()) { this.obj = obj; this.offset = offset; return this; },
     /** 钉在 obj 的局部坐标 (x, y, z) 上，每帧跟着 obj 走。 */
     loc(obj, x, y, z) { this.obj = obj; (this.offset ||= new THREE.Vector3()).set(x, y, z); return this; },
@@ -42,14 +46,14 @@ export function updateTags(camera) {
     v.project(camera);
     if (v.z > 1) vis = false;
     t.el.style.opacity = vis ? '' : '0';
-    t.el.style.pointerEvents = vis ? '' : 'none';
+    t.el.style.pointerEvents = vis ? t.pe || '' : 'none';
     if (!vis) { t._p = null; continue; }
     const x = ((v.x + 1) / 2) * w, y = ((1 - v.y) / 2) * h;
     // 卡片：在物体旁边固定的几十像素处（t.px = [dx, dy]），不随镜头远近飘远
     // 卡片被关掉（纯净操作）：鼠标停到那件东西附近时，它的卡片才浮出来
     if (t.el.classList.contains('cond') && hideCards() && Math.hypot(x - mouse.x / viewport.scale, y - mouse.y / viewport.scale) > 70) { t.el.style.opacity = '0'; t.el.style.pointerEvents = 'none'; t._p = null; continue; }
     if (t.el.classList.contains('cond')) { const [dx, dy] = t.px || [0, 0]; crowd.push({ t, x: x + dx, y: y + dy, w: t.el.offsetWidth + 8, h: t.el.offsetHeight + 6 }); continue; }
-    t.el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+    t.el.style.transform = `translate(${x}px, ${y}px) translate(${t.ax}%, ${t.ay}%)`;
     if (t.el.classList.contains('mw-go')) pinned.push({ x, y, w: t.el.offsetWidth + 8, h: t.el.offsetHeight + 6 });
   }
   if (crowd.length) layoutCards(crowd, w, h, pinned);

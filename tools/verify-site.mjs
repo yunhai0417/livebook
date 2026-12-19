@@ -40,15 +40,28 @@ try {
   for (const [width, height] of [[390, 844], [1440, 900], [1920, 1080]]) {
     await page.setViewportSize({ width, height });
     await visit();
-    await page.waitForFunction(() => window.__home?.items.length && __home.items.every(g => g.userData.coverReady)
+    await page.waitForFunction(() => window.__home?.items.length
       && Number(getComputedStyle(document.querySelector('#loader')).opacity) === 0);
+    // 书架的封面是推近哪一格才下载哪一格的：挨格推近一遍，每格的封面也验到
+    await page.evaluate(async () => {
+      for (const cell of __home.cells.filter(c => c.subject)) {
+        __home.openCell(cell);
+        const books = __home.items.filter(g => g.userData.s === cell.subject);
+        const t0 = Date.now();
+        while (!books.every(g => g.userData.coverReady) && Date.now() - t0 < 15000) await new Promise(r => setTimeout(r, 100));
+        __home.closeCell(true);
+      }
+    });
     const shelf = await page.evaluate(() => ({
       ids: __home.items.map(g => g.userData.id).sort(),
       subjects: [...new Set(__home.subjects.map(s => s.name))].sort(),
+      covers: __home.items.filter(g => g.userData.coverReady).length,
       overflow: document.documentElement.scrollWidth > innerWidth,
       entries: [...document.querySelectorAll('script[type=module][src]')].map(s => s.getAttribute('src')),
     }));
-    assert.deepEqual(shelf, { ids, subjects, overflow: false, entries: [entry] }, `首页 ${width}×${height}`);
+    assert.deepEqual({ ids: shelf.ids, subjects: shelf.subjects, overflow: shelf.overflow, entries: shelf.entries },
+      { ids, subjects, overflow: false, entries: [entry] }, `首页 ${width}×${height}`);
+    assert.equal(shelf.covers, ids.length, `${width}×${height} 封面没全就绪`);
     assert.doesNotMatch(await page.locator('#home').innerText(), /隐藏书签测试/);
     console.log(`${width}×${height}：${subjects.join('、')}，${ids.length} 册封面就绪`);
   }

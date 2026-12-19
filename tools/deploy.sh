@@ -65,7 +65,7 @@ import json, re, sys
 from pathlib import Path
 body = Path(sys.argv[1]).read_text()
 # Pages 没有这个文件时，SPA 回退会返回本站首页（HTTP 200）。
-if not ('<title>活页课本</title>' in body and re.search(r'<script [^>]*src="/assets/[^"]+\.js"', body) and body.lstrip().lower().startswith('<!doctype html')):
+if not ('<title>神奇书架</title>' in body and re.search(r'<script [^>]*src="/assets/[^"]+\.js"', body) and body.lstrip().lower().startswith('<!doctype html')):
     commit = json.loads(body)['commit']
     if not re.fullmatch(r'[0-9a-f]{40}', commit):
         sys.exit('线上 release.json 中的提交号无效')

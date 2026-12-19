@@ -1,17 +1,15 @@
 import { viewport } from '../ui/viewport.js';
-// 首页：一张书桌。每一科在书桌靠里那一头：一摞这一科的课本，旁边放着这一科的一件东西，前面立着一张桌签——
-//   物理：一块三棱镜，一束白光从后面照进去，另一边在桌上散开成一道彩虹（按折射定律算的：红光偏折最少、紫光最多）；
-//   化学：一只锥形瓶，瓶里是蓝色的硫酸铜溶液；
-//   地理：一个复古的桌面地球仪（黄铜子午圈、胡桃木底座），球面就是地理世界那颗地球：按此刻真实的太阳分出昼夜，夜里亮着城市灯光。
-//   桌签上写着科目、几册、几张活页。
-// 各科一前一后错开着往两边排（物理在前、化学在后、地理在前……；超过 6 科排成前后两排），科目多了镜头往后退一点就都装得下——不像书架那样一层一层往上摞、书越来越小。
-// 指着一科：那一摞书像扑克牌一样错开一点，那件东西动一下（三棱镜转一点、彩虹跟着摆；瓶子晃一晃，像振荡；地球仪转起来）。
-// 点一科：物理、化学——这一摞在桌上摊开成一排（下面一张小纸条：翻到哪、活页做了几张）；点一本，它落到书桌中间，和书里一开始的样子一模一样，
-//   别的书收回那一摞，就在这个舞台上换成书里那本书。地理——屋里的窗光暗下去、变成夜空，星星出来，地球仪的球离开铜圈飞起来、越来越大，
-//   正好飞到地理世界里地球的位置、大小和朝向，换页面时两个叠在一起；从地理世界回来倒着放：地球落回铜圈，屋里的光再亮起来。
-// 从书里回来：书先合上，换页面时拿书里最后一帧盖着，这边画好了再揭开，书从书桌中间回到摊开的那一排里。
-// 光：傍晚的太阳从左后方的窗户斜照进来，窗格的影子落在桌上，几件东西拖着长长的影子，光里飘着一点浮尘；屋里别处暗下去。
-//   物理那束白光就是这窗光。进书时光慢慢回到书里白天的样子（两边交接的那一帧是同一个画面）；从书里回来再慢慢暗下来。
+// 首页：一张书桌，靠里立着一面大书架（图书馆里那种木头大书架）——书的家；书桌中间空着：从架上拿一本书下来，摊在桌上读。
+//   架子分格，一格归一科：格口立着标签牌（科目、版本、几册、几张活页），格里书立放着、书脊朝外写着字（楷体书名＋小字册名），
+//   初中在左、高中在右，中间一道细隔板；格右边摆着这一科的一件东西——物理：三棱镜（一束白光进去，散开成彩虹）；
+//   化学：锥形瓶（蓝色的硫酸铜溶液）；数学：圆规；地理：复古地球仪（球面就是地理世界那颗地球，按此刻真实的太阳分昼夜）；生物：学生显微镜。
+//   中排最右一格是活页总览（一摞卡片目录）；最下面一长格是实验区，按实验类型（实验、探究、观察、测量……）分小格，放活页卡片。
+// 两级看：全景看整面架子；点一格推近看格里的书（书脊上的字这时才看得清）。指着一本书它会抬起一点，旁边浮出小纸条（哪一册、翻到哪、活页做了几张）；
+//   再点一本，它飞下来落在书桌中间，变成书里那本书（封面在飞来的路上换高清的）。从书里回来：书先合上，换页面时拿书里最后一帧盖着，
+//   这边画好了再揭开，书飞回架上自己那格。
+//   地理：点地球仪——屋里的窗光暗下去、变成夜空，地球仪的球飞起来、越来越大，正好飞到地理世界里地球的位置和朝向，换页面时两个叠在一起；
+//   从地理世界回来倒着放：地球落回地理格里，屋里的光再亮起来。
+// 光：傍晚的太阳从左后方的窗户斜照进来，窗格的影子落在架子的背板和层板上，光里飘着一点浮尘。物理那束白光就是这窗光。
 // 屏幕上还有：继续上次 / 接着学（两张便签）、搜一节课或一张活页、活页总览。
 import { feedbackButton, githubButton } from '../ui/community.js';
 import * as THREE from 'three';
@@ -31,15 +29,22 @@ import { ANCHORS } from '../lessons/kit/atlas.js';
 import reliefUrl from '../lessons/data/earth_relief.jpg';
 import nightUrl from '../lessons/data/earth_night.jpg';
 
-const BOOK_H = 0.6;                // 桌上的书高；书里那本书高 2（Book.js），拿到书桌中间时放大过去
+const BOOK_H = 0.6;                // 书立放着的高；书里那本书高 2（Book.js），拿到书桌中间时放大过去
 const LEAF_T = 0.0017;             // 书里每张纸的厚度（同 Book.js）：按页数有厚有薄
-const GAPX = 0.86;                 // 一科和一科之间（左右）
-const STAGGER = 0.6;               // 一前一后错开多少
-const ROW_Z = -2.3;                // 各科放在书桌靠里那一头；书桌中间（z = 0）是翻开书的地方——镜头低头看书时，这几份都在画面外
-const FAN_Z = -0.3;                // 摊开的那一排：离那几摞远一点，镜头低头看这一排时它们在画面外
-const FAN_ROW = BOOK_H + 0.32;     // 摊开的书不止一排时，两排之间（书深 + 前面的小纸条）
-const STACK = { x: -0.21, z: -0.02 }, THING = { x: 0.31, z: -0.04 }, CARD = { x: -0.2, z: 0.42 };     // 一科里：一摞书、那件东西、桌签（在书前面）放在哪（x, z）
-const THING_S = 1.25;              // 那件东西放大一点（下面按真实大小做的），和书的大小相称
+// ---- 书架（立在书桌靠里那一头；书桌中间 z = 0 还是拿书下来摊开读的地方） ----
+const SHELF = { w: 6.6, h: 2.2, backZ: -2.62, depth: 0.52, t: 0.03 };   // 宽、高、背板（后面）、进深、板厚
+const MOUTH = SHELF.backZ + SHELF.depth;        // 格口（书脊、标签牌都朝着这一面）
+const BOOK_Z = -0.06;                          // 站着的书：书脊都对齐在格口里这条线上（像真书架）；格子深度不够放的书才往前挪（见 u.shelf.z）
+const CARD_H = 0.1;                            // 实验抽屉里的活页卡：站着的高（对折小纸卡，顶上写活页标题）
+const EXP_COLORS = { 实验: '#b8502f', 探究: '#2f7bb5', 观察: '#6a58b0', 测量: '#2f8f7a', 活动: '#a5852f', 其他: '#8a7a5a' };          // 抽屉标签牌顶条的色：一眼扫得出是哪一类
+const ROW_A = { y: 1.47, h: 0.69 }, ROW_B = { y: 0.75, h: 0.69 };      // 上排（物理 化学 生物）、中排（数学 地理 总览）
+const ROW_C = { y: 0.04, h: 0.68, sub: [0.37, 0.39] };                  // 实验区：两小排，中间一道薄隔板（下面按实验类型分小格放卡片）
+const CELL_W = 2.2, CELL_COLS = [-2.2, 0, 2.2];    // 上、中排三列的格心；实验区四列（见 EXP_COLS）
+const EXP_COLS = [-2.475, -0.825, 0.825, 2.475];
+// 书立起来的朝向：躺放时封面在 +y、书脊在 -x 面（书头朝 -z）；转成书脊朝观众（+z）、书头朝上（+y）、封面朝右（+x）
+const Q_STAND = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, -Math.PI / 2, 'XYZ'));
+const Q_SPINE = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, Math.PI / 2, 'ZYX'));    // 书脊那条小平面：贴在躺放盒子的 -x 面外侧
+const THING_S = 1.1;               // 格里那件东西放大一点（下面按真实大小做的），和书的大小相称
 const BOOK_ELEV = THREE.MathUtils.degToRad(64);      // 书里合上的书：镜头俯角（同 main.js 的 bookShot）
 const D2R = Math.PI / 180, Y = new THREE.Vector3(0, 1, 0);
 const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
@@ -57,106 +62,175 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   }
   document.body.classList.add('home');
   stage.enableTilt();          // 手机：跟着手机的倾斜轻轻转一点
-  document.title = '活页课本';
-  const books = bookList().filter((b) => Object.keys(getBook(b.id).lessons).length);     // 还没有做好活页的书先不上桌
+  document.title = '神奇书架';
+  const books = bookList();          // 全上架：还没做好活页的书照常摆着（占位封面、翻书流程都现成）
   const manifests = Object.fromEntries(await Promise.all(books.map(async (b) => [b.id, await getManifest(b.id)])));
   // 有没有书页图片（只在开发时用；线上只放封面，缓存里留着的旧图也不用）：没有的话，活页总览里的缩略图只写图号
   const pagesOk = Object.fromEntries(await Promise.all(books.map(async (b) => { if (OFFLINE || !import.meta.env.DEV) return [b.id, false]; try { const r = await fetch(`${getBook(b.id).base}lo/001.jpg`, { method: 'HEAD' }); return [b.id, r.ok && (r.headers.get('content-type') || '').startsWith('image/')]; } catch (e) { return [b.id, false]; } })));
   const loader = new THREE.TextureLoader();
 
-  // ---- 科目（顺序照 books.json）：一科一份 ----
+  // ---- 科目（同一科不同版本分开放）：一格一科 ----
   const subjects = [];
   for (const b of books) {
-    let s = subjects.find((x) => x.name === b.subject && x.publisher === b.publisher);          // 同一科不同版本分开放
+    let s = subjects.find((x) => x.name === b.subject && x.publisher === b.publisher);
     if (!s) subjects.push((s = { name: b.subject, publisher: b.publisher, color: b.color, books: [] }));
     s.books.push(b);
   }
-  const mathSlot = subjects.findIndex(s => s.name === '数学'), geoSlot = subjects.findIndex(s => s.name === '地理');
-  if (mathSlot >= 0 && geoSlot >= 0) [subjects[mathSlot], subjects[geoSlot]] = [subjects[geoSlot], subjects[mathSlot]];
-  // 摆放：一前一后错开着往两边排，两头朝中间转一点；超过 6 科就分成前后两排（每排还是一前一后）
-  const N = subjects.length, two = N > 6, front = two ? Math.ceil(N / 2) : N;
-  const sparseDesk = OFFLINE && N < 3;
-  const tallDesk = () => viewport.width / viewport.height < 0.75 && N <= 4;
-  let tall = tallDesk();          // 手机竖着拿：几科从近到远排成一列（左右稍微错开），镜头抬高往下看，每一科都大、好点
-  const deskSlot = (i, n, row = 0) => {
-    if (tall) return { x: ((i % 2) - 0.5) * 0.18, z: ROW_Z + 0.75 - i * 1.05, yaw: 0 };
-    const k = i - (n - 1) / 2;
-    return { x: k * GAPX, z: ROW_Z - row * 1.4 - (i % 2) * STAGGER, yaw: -k * 0.08 };
-  };
-  const positionSubject = (s, i) => {
-    const r = i < front ? 0 : 1;
-    Object.assign(s, sparseDesk && N === 1 ? { x: 0, z: ROW_Z, yaw: 0 } : deskSlot(r ? i - front : i, r ? N - front : front, r));
-  };
-  subjects.forEach((s, i) => {
-    positionSubject(s, i);
+  for (const s of subjects) {
     s.leaves = s.books.reduce((m, b) => m + Object.keys(getBook(b.id).lessons).length, 0);
     s.hot = 0;
-  });
+    const level = (b) => (/年级/.test(b.vol) ? 0 : 1);          // 学段：初中（几年级）、高中（必修、选择性必修）
+    s.levels = [...new Set(s.books.map(level))].sort().map((lv) => s.books.filter((b) => level(b) === lv));
+  }
+  // ---- 格子：上排 物理化学生物，中排 数学地理＋总览格，最下面实验区（先立好家具，卡片下一步放） ----
+  const cells = [];
+  const byName = (n) => subjects.find((s) => s.name === n);
+  const named = ['物理', '化学', '生物', '数学', '地理'].map(byName).filter(Boolean);
+  const extra = subjects.filter((s) => !named.includes(s));          // 将来别的版本多出来的科：接着排，挤出总览格
+  const rowA = named.concat(extra).slice(0, 3), rowB = named.concat(extra).slice(3);
+  for (const [s, col] of rowA.map((s, i) => [s, i])) cells.push({ kind: 'subject', subject: s, col, row: ROW_A });
+  for (const [s, col] of rowB.map((s, i) => [s, i])) cells.push({ kind: 'subject', subject: s, col, row: ROW_B });
+  if (rowB.length < 3) cells.push({ kind: 'overview', col: 2, row: ROW_B });
+  for (const c of cells) {          // 每格的世界坐标范围（推近取景、放东西都用它）
+    c.cx = CELL_COLS[c.col];
+    c.x0 = c.cx - CELL_W / 2; c.x1 = c.cx + CELL_W / 2;
+    c.y0 = c.row.y; c.y1 = c.row.y + c.row.h;
+    if (c.subject) c.subject.cell = c;
+  }
+  const expCells = [];          // 实验区八小格（两排 × 四列；这一步先建格子，卡片下一步放）
+  const EXP_W = (EXP_COLS[1] - EXP_COLS[0]) / 2;          // 小格半宽：四列正好铺满整条
+  const subRows = [[ROW_C.y, ROW_C.sub[0]], [ROW_C.sub[1], ROW_C.y + ROW_C.h]];          // 下排、上排（中间那道薄隔板让掉的高度）
+  for (const [ry, row] of subRows.map((y, i) => [y, i])) for (let col = 0; col < 4; col++) expCells.push({ kind: 'exp', col, row, y0: ry[0], y1: ry[1], cx: EXP_COLS[col], x0: EXP_COLS[col] - EXP_W, x1: EXP_COLS[col] + EXP_W });
+  const tallDesk = () => viewport.width / viewport.height < 0.75;
+  let tall = tallDesk();          // 手机竖着拿：镜头抬高一点往下看书架
 
   const group = new THREE.Group();
   stage.scene.add(group);
-  const mood = windowLight(stage, new THREE.Vector3(0, 0, ROW_Z - 0.35));
+  shelfFurniture(group);          // 架子：背板、两侧板、层板、隔板（程序画的木纹）
+  const mood = windowLight(stage, new THREE.Vector3(0, 0.8, MOUTH - 0.35));
   let moodK = 1, moodT = 1, moodRate = 1;          // 1：窗光（首页）… 0：书里白天的光
   document.body.classList.add('mood');
 
-  // ---- 每一科：一摞书（从下往上是高年级到低年级，最上面是第一册，封面朝上，微微错开）、一件东西、一张桌签 ----
+  // ---- 每一格：格口的标签牌（层板前沿，往后仰着）、格里那件东西；书立放着、书脊朝外写着字 ----
   const items = [];
-  for (const s of subjects) {
-    const root = (s.root = new THREE.Group()); root.position.set(s.x, 0, s.z); root.rotation.y = s.yaw; group.add(root);
-    s.card = tentCard(s); s.card.position.set(CARD.x, 0, CARD.z); s.card.rotation.y = (hash(s.x, 5) - 0.5) * 0.08; root.add(s.card);
-    let y = 0;
-    for (let j = s.books.length - 1; j >= 0; j--) {
-      const b = s.books[j], man = manifests[b.id];
-      const W = (BOOK_H * man.pageSize[0]) / man.pageSize[1], T = Math.max(0.018, ((Math.floor(man.pageCount / 2) + 1) * LEAF_T * BOOK_H) / 2);
-      const g = new THREE.Group();
-      // 桌上那几摞书用中等大小的封面（mid，720 高，一张几十 KB）；摊开一科、拿起一本时再换高清的（hiCover）。
-      // 高清封面一张近 1 MB，十几本书一起下，首屏要 9 MB。离线版里封面本来就缩过，直接用；没有 mid 的（旧的本地书页）退回高清
-      const base = getBook(b.id).base, hiUrl = fileUrl(`${base}hi/000.jpg`);
-      const tex = (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-      const cover = tex(loader.load(OFFLINE ? hiUrl : fileUrl(`${base}mid/000.jpg`), () => { g.userData.coverReady = true; if (OFFLINE) g.userData.coverHi = g.userData.coverHiReady = true; },
-        undefined, () => g.userData.hiCover()));
-      g.userData.hiCover = () => {
-        const u = g.userData; if (u.coverHi) return; u.coverHi = true;
-        const t = tex(loader.load(hiUrl, () => { const old = face.map; face.map = t; if (old !== t) old?.dispose(); u.coverReady = u.coverHiReady = true; }));
-      };
-      const pages = new THREE.MeshLambertMaterial({ color: 0xf1ebde }), back = new THREE.MeshLambertMaterial({ color: b.side }), face = new THREE.MeshLambertMaterial({ map: cover });
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(W, T, BOOK_H), [pages, pages, face, back, pages, pages]);   // 封面在 +y；书脊和书口都是纸色（和书里那本书一样）
-      mesh.castShadow = mesh.receiveShadow = true; g.add(mesh); group.add(g);
-      if (bookmark.get(b.id)) {          // 翻过的书：书口下沿露出一截红书签带
-        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.0012, 0.05), new THREE.MeshLambertMaterial({ color: 0xb8322c }));
-        rib.position.set(W / 2 - 0.08, 0, BOOK_H / 2 + 0.012); rib.castShadow = true; g.add(rib);
+  const totalLeaves = books.reduce((m, b) => m + Object.keys(getBook(b.id).lessons).length, 0);
+  for (const c of cells) {
+    const root = (c.root = new THREE.Group());
+    root.position.set(c.cx, c.y0, MOUTH);
+    group.add(root);
+    if (c.kind === 'subject') {
+      const s = c.subject;
+      s.card = cellLabel({ name: s.name, color: s.color, sub: `${s.publisher} · ${s.books.length} 册 · ${s.leaves} 张活页`, hint: s.name === '地理' ? '点一下 · 看课本 · 地球仪进地理世界' : '点一下 · 推近看书' });
+      c.card = s.card;
+      s.card.position.set(0, 0, 0.03); s.card.rotation.y = (hash(c.cx, 5) - 0.5) * 0.06; root.add(s.card);
+      if (s.levels.length > 1) {          // 初中和高中之间一道细隔板
+        const dv = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.42, 0.42), woodMat());
+        dv.position.set(0, 0.21, -0.25); dv.castShadow = dv.receiveShadow = true; root.add(dv);
       }
-      const r1 = hash(j, s.x + 3);
-      const stack = { x: STACK.x + (r1 - 0.5) * 0.028, y: y + T / 2, z: STACK.z + (hash(j + 7, s.x) - 0.5) * 0.024, yaw: (r1 - 0.5) * 0.11 };
-      y += T;
-      Object.assign(g.userData, { id: b.id, b, s, mesh, W, T, j, stack, mode: 'stack', k: 0, from: null, to: null, sv: 2 / BOOK_H, hv: 0 });
-      items.push(g);
+      s.thing = s.name === '物理' ? prismThing() : s.name === '化学' ? flaskThing() : s.name === '地理' ? deskGlobe() : s.name === '数学' ? compassThing() : s.name === '生物' ? microscopeThing() : null;
+      if (s.thing) { s.thing.position.set(0.85, 0, -0.24); s.thing.scale.setScalar(THING_S); root.add(s.thing); }
+      // 格里书怎么排：初中在左、高中在右，一本挨一本微微错开；书脊都排在离格口一点点的那个面上（和真书架一样）
+      const thick = (b) => Math.max(0.018, ((Math.floor(manifests[b.id].pageCount / 2) + 1) * LEAF_T * BOOK_H) / 2);
+      let j = 0;
+      for (const [bs, gx] of s.levels.map((lv, li) => [lv, s.levels.length > 1 ? (li === 0 ? -0.6 : 0.42) : 0])) {
+        const w = bs.reduce((m, b) => m + thick(b), 0) + (bs.length - 1) * 0.01;
+        let acc = -w / 2;
+        for (const b of bs) {
+          const man = manifests[b.id], T = thick(b), W = (BOOK_H * man.pageSize[0]) / man.pageSize[1];
+          const g = new THREE.Group();
+          // 封面：书架上只看得见书脊，先不下载；推近这一格了才贴 mid 的，拿起来再换高清（hiCover）。离线版封面本来就缩过，直接上高清
+          const base = getBook(b.id).base, hiUrl = fileUrl(`${base}hi/000.jpg`);
+          const tex = (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+          const face = new THREE.MeshLambertMaterial({ color: b.side });
+          const u = g.userData;
+          u.hiCover = () => {
+            if (u.coverHi) return; u.coverHi = true;
+            const t = tex(loader.load(hiUrl, () => { const old = face.map; face.map = t; if (old && old !== t) old.dispose(); u.coverReady = u.coverHiReady = true; }));
+          };
+          u.midCover = () => {
+            if (u.coverReady) return;
+            if (OFFLINE) return u.hiCover();
+            const t = tex(loader.load(fileUrl(`${base}mid/000.jpg`), () => { if (!u.coverHi) { face.map = t; u.coverReady = true; } }, undefined, () => u.hiCover()));
+          };
+          const pages = new THREE.MeshLambertMaterial({ color: 0xf1ebde });
+          const mesh = new THREE.Mesh(new THREE.BoxGeometry(W, T, BOOK_H), [pages, new THREE.MeshLambertMaterial({ color: b.side }), face, new THREE.MeshLambertMaterial({ color: b.side }), pages, pages]);   // 封面在 +y、书脊在 -x 面（立起来后朝着观众）
+          mesh.castShadow = mesh.receiveShadow = true; g.add(mesh); group.add(g);
+          const sTex = tex(spineTexture(b, T));
+          const spine = new THREE.Mesh(new THREE.PlaneGeometry(T, BOOK_H), new THREE.MeshLambertMaterial({ map: sTex, emissive: 0xffffff, emissiveMap: sTex, emissiveIntensity: 0.14 }));
+          spine.quaternion.copy(Q_SPINE); spine.position.set(-W / 2 - 0.0008, 0, 0); g.add(spine);          // 书脊那条小面：贴在盒子 -x 面外侧，楷体写着书名、册名
+          if (bookmark.get(b.id)) {          // 翻过的书：书脊下端露出一截红书签带
+            const rib = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.0012, 0.05), new THREE.MeshLambertMaterial({ color: 0xb8322c }));
+            rib.position.set(-W / 2 - 0.004, 0, BOOK_H / 2 - 0.1); rib.castShadow = true; g.add(rib);
+          }
+          const r1 = hash(j, c.cx + 3);
+          u.shelf = { x: c.cx + gx + acc + T / 2 + (r1 - 0.5) * 0.006, z: Math.max(MOUTH + BOOK_Z - W / 2, SHELF.backZ + SHELF.t + 0.01 + W / 2), yaw: (r1 - 0.5) * 0.05 };          // 书脊对齐格口里那条线；书太深放不下才整本往前挪，书尾不穿背板
+          u.qStand = new THREE.Quaternion().setFromAxisAngle(Y, u.shelf.yaw).multiply(Q_STAND);
+          Object.assign(u, { id: b.id, b, s, mesh, spine, W, T, j, coverReady: false, coverHiReady: false, coverHi: false, mode: 'cell', k: 0, from: null, to: null, sv: 2 / BOOK_H, hv: 0 });
+          acc += T + 0.01;
+          items.push(g);
+          j++;
+        }
+      }
+    } else if (c.kind === 'overview') {
+      c.card = cellLabel({ name: '活页总览', color: '#8a7a5a', sub: `${totalLeaves} 张活页 · 按书目看`, hint: '点一下 · 全部展开' });
+      c.card.position.set(0, 0, 0.03); root.add(c.card);
+      c.pile = [];
+      for (let i = 0; i < 5; i++) {          // 一摞卡片目录，散着放
+        const card = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.003, 0.17), new THREE.MeshLambertMaterial({ color: 0xf3ecd9 }));
+        card.position.set((hash(c.cx + i, 3) - 0.5) * 0.3, 0.004 + i * 0.0034, -0.22 + (hash(i, c.cx) - 0.5) * 0.08);
+        card.rotation.y = (hash(i * 3, c.cx) - 0.5) * 0.7;
+        card.castShadow = card.receiveShadow = true; root.add(card);
+        c.pile.push(card);
+      }
     }
-    s.sp = Math.max(...items.filter((g) => g.userData.s === s).map((g) => g.userData.W)) + 0.14;          // 摊开时一本和一本之间
-    const level = (b) => (/年级/.test(b.vol) ? 0 : 1);          // 学段：初中（几年级）、高中（必修、选择性必修）
-    s.levels = [...new Set(s.books.map(level))].sort().map((lv) => s.books.filter((b) => level(b) === lv));
-    s.thing = s.name === '物理' ? prismThing() : s.name === '化学' ? flaskThing() : s.name === '地理' ? deskGlobe() : s.name === '数学' ? compassThing() : null;
-    if (s.thing) { s.thing.position.set(THING.x, 0, THING.z); s.thing.scale.setScalar(THING_S); root.add(s.thing); }
+  }
+  // ---- 每格格口一块看不见的“门板”：书和书之间的空处、牌子上面的空处也算指到、点到这一格（不然初中高中两组书中间那一块点不动） ----
+  const doorMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+  for (const c of [...cells, ...expCells]) {
+    const door = new THREE.Mesh(new THREE.PlaneGeometry(c.x1 - c.x0, c.y1 - c.y0), doorMat);
+    door.position.set(c.cx, (c.y0 + c.y1) / 2, MOUTH - 0.002);
+    door.userData.door = true;
+    group.add(door);
+    c.door = door;
   }
 
+  // ---- 实验区的抽屉：一张活页一张对折小纸卡，立着排几排；点卡片直接翻开书里那一张（#live= 深链）----
+  //   按课本栏目标记（stampText）分抽屉：上排 实验×2 探究×2，下排 观察 测量 活动 其他；还没写标记的先进"其他"，以后写了就归位。
+  const MINOR = ['活动', '实验活动', '演示', '推理', '估测', '验证', '比较', '制作', '调试', '阅读', '剖面'];
+  const buckets = { 实验: [], 探究: [], 观察: [], 测量: [], 活动: [], 其他: [] };
+  for (const b of books) for (const [id, L] of Object.entries(getBook(b.id).lessons)) {
+    const s = L.stamp;
+    buckets[!s ? '其他' : s === '实验' || s === '实验活动' ? '实验' : s === '探究' ? '探究' : s === '观察' ? '观察' : s === '测量' ? '测量' : MINOR.includes(s) ? '活动' : '其他'].push({ id, title: L.title, fig: L.fig, b });
+  }
+  for (const n of ['实验', '探究']) { const h = Math.ceil(buckets[n].length / 2); buckets[n + '①'] = buckets[n].slice(0, h); buckets[n + '②'] = buckets[n].slice(h); }          // 这两类最多：各拆两个抽屉
+  const DRAWERS = ['观察', '测量', '活动', '其他', '实验①', '实验②', '探究①', '探究②'];          // expCells 的顺序：0–3 下排、4–7 上排
+  const cardItems = [];
+  expCells.forEach((c, i) => {
+    const list = buckets[DRAWERS[i]];
+    c.stampName = DRAWERS[i].replace(/[①②]/, '');
+    c.n = list.length;
+    c.card = expLabel(c.stampName, list.length);
+    c.card.userData.exp = c;          // 全景悬停时浮出的纸条也用它（slipOf 认这个）
+    c.card.position.set(c.cx, c.y0, MOUTH - 0.042);          // 标签牌立在抽屉口正中，和科目格一个样
+    group.add(c.card);
+    const rows = Math.max(1, Math.min(3, Math.ceil(list.length / 10)));          // 一排最多十张；装不下往后排（抽屉里前中后三排）
+    const cols = Math.ceil(list.length / rows);
+    const w = Math.min(0.13, (c.x1 - c.x0 - 0.18 - (cols - 1) * 0.008) / cols);
+    list.forEach((L, k) => {
+      const r = Math.floor(k / cols), n = Math.min(cols, list.length - r * cols);          // 最后一排短半截：照旧居中
+      const g = expCard(L, w);
+      g.position.set(c.cx - (n * w + (n - 1) * 0.008) / 2 + (k - r * cols) * (w + 0.008) + w / 2, c.y0, MOUTH - 0.09 - r * 0.145);
+      g.userData.cell = c;
+      group.add(g); cardItems.push(g);
+    });
+  });
+
   const geoS = subjects.find((s) => s.name === '地理');
-  // ---- 每本书该在哪（书桌的坐标） ----
-  const toW = (s, x, y, z, yaw) => ({ p: new THREE.Vector3(x, y, z).applyAxisAngle(Y, s.yaw).add(new THREE.Vector3(s.x, 0, s.z)), yaw: s.yaw + yaw });
-  const stackPose = (g) => {
-    const u = g.userData, s = u.s, n = s.books.length;
-    const a = n > 1 ? s.hot * 0.3 * (u.j / (n - 1)) : 0;          // 指着这一科：绕左后角像扑克牌一样错开（最上面一本不动）
-    const px = STACK.x - u.W / 2, pz = STACK.z - BOOK_H / 2;
-    const c = new THREE.Vector3(u.stack.x - px, 0, u.stack.z - pz).applyAxisAngle(Y, a);
-    return { ...toW(s, px + c.x, u.stack.y, pz + c.z, u.stack.yaw + a), sc: 1 };
-  };
-  const fanZ = () => tall ? FAN_Z + 0.9 : FAN_Z;          // 手机竖排时最近的那一摞往前挪了，摊开的这一排也往前挪，那几摞才在画面外（不然桌签从标题栏底下露出来）
-  // 摊开：一个学段一排（初中在后，高中往前），一排最多 6 本、手机竖着拿 3 本，多了接着往前排
-  const fanRows = (s) => { const per = viewport.width / viewport.height < 0.75 ? 3 : 6, rows = []; for (const bs of s.levels) for (let i = 0; i < bs.length; i += per) rows.push(bs.slice(i, i + per)); return rows; };
-  const fanX = (s, rows) => Math.min(s.x * 0.6, -0.06 - (Math.max(...rows.map((r) => r.length)) * s.sp - 0.14) / 2);          // 摊在书桌中间偏左：拿一本落到书桌中间（x > 0 那一半）时不会碰到别的书
-  const fanPose = (g) => {
-    const u = g.userData, s = u.s, rows = fanRows(s), r = rows.findIndex((x) => x.includes(u.b)), k = rows[r].indexOf(u.b) - (rows[r].length - 1) / 2;
-    return { p: new THREE.Vector3(fanX(s, rows) + k * s.sp, u.T / 2 + 0.001, fanZ() + r * FAN_ROW + Math.abs(k) * 0.04), yaw: -k * 0.035, sc: 1 };
-  };
+  // ---- 每本书该在哪（都在书桌的世界坐标里说）----
+  // 架上：立着，书脊朝观众（每本的朝向在摆格子时就算好，一个四元数连歪的那一点都算进去）；
+  // 书桌中间：躺下封面朝上——和书里那本书一开始的样子一模一样（拿过去交接的就是这一帧）
+  const Q_ID = new THREE.Quaternion();
+  const shelfPose = (g) => { const u = g.userData; return { p: new THREE.Vector3(u.shelf.x, u.s.cell.y0 + BOOK_H / 2, u.shelf.z), yaw: 0, sc: 1, q: u.qStand }; };
   const deskPose = (g) => { const u = g.userData; return { p: new THREE.Vector3((u.W * u.sv) / 2, (u.T * u.sv) / 2, 0), yaw: 0, sc: u.sv }; };
   // 地球仪的球在屏幕上的圆（圆心 cx、cy，半径 r，像素）：沿镜头的射线往里 D 远，球放到正好那么大——去地理世界的终点、从那边回来的起点
   const ballAt = (C, B, D = 2.4) => {
@@ -169,33 +243,41 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
     const firstPlace = (bid) => { for (const sp of getBook(bid).spots) { const a = ANCHORS[sp.lesson]; if (a?.kind === 'place') return a.pins[0].lon; } return null; };
     return firstPlace(focus) ?? books.filter((b) => b.subject === '地理').map((b) => firstPlace(b.id)).find((x) => x != null) ?? 105;
   };
-  const fanCenter = (s) => { const rows = fanRows(s); return new THREE.Vector3(fanX(s, rows), 0, fanZ() - 0.05 + ((rows.length - 1) * FAN_ROW) / 2); };          // 摊开的那几本正中（窗光挪过去照它）
-  // 在两个位置之间：摊开时先平着往外抽（错开了再落到桌上，几本书不会互相穿过去），收回时先抬到各自的高度再收拢
+  const cellCenter = (c) => new THREE.Vector3(c.cx, c.y0 + (c.y1 - c.y0) / 2, MOUTH - 0.28);          // 一格的正中（窗光挪过去照它）
+  // 在两个位置之间：路上转过去（立着 ↔ 躺下）。放回架上：先缩小再挪过去（不然又大又近的书迎着镜头冲过来）
   const lerpPose = (A, B, k, kind) => {
-    const e = ease(k), yk = kind === 'tofan' ? smooth(0.62, 1, k) : kind === 'tostack' ? smooth(0, 0.38, k) : e;
+    const e = ease(k);
     const p = A.p.clone().lerp(B.p, e);
-    p.y = A.p.y + (B.p.y - A.p.y) * yk + Math.sin(Math.PI * k) * (kind === 'todesk' ? 0.24 : kind === 'back' ? 0.15 : 0.07);
-    const sk = kind === 'back' ? 1 - Math.pow(1 - k, 3) : e;          // 放回去：先缩小再挪过去（不然又大又近的书迎着镜头冲过来）
-    return { p, yaw: A.yaw + (B.yaw - A.yaw) * e, sc: A.sc + (B.sc - A.sc) * sk };
+    p.y = A.p.y + (B.p.y - A.p.y) * e + Math.sin(Math.PI * k) * (kind === 'todesk' ? 0.24 : 0.15);
+    const sk = kind === 'back' ? 1 - Math.pow(1 - k, 3) : e;
+    const out = { p, yaw: 0, sc: A.sc + (B.sc - A.sc) * sk };
+    if (A.q || B.q) out.q = (A.q || Q_ID).clone().slerp(B.q || Q_ID, kind === 'back' ? sk : e);          // 转的那一路跟着缩放的路走：放回去时快到了才躺立过来
+    else out.yaw = A.yaw + (B.yaw - A.yaw) * e;
+    return out;
   };
-  const place = (g, P) => { g.position.copy(P.p); g.rotation.set(0, P.yaw, 0); g.scale.setScalar(P.sc); };
-  const move = (g, to, kind) => { const u = g.userData; u.from = { p: g.position.clone(), yaw: g.rotation.y, sc: g.scale.x }; u.to = to; u.mode = kind; u.k = 0; };
-  items.forEach((g) => place(g, stackPose(g)));
+  const place = (g, P) => {
+    g.position.copy(P.p);
+    if (P.q) g.quaternion.copy(P.q);
+    else g.rotation.set(0, P.yaw, 0);
+    g.scale.setScalar(P.sc);
+  };
+  const move = (g, to, kind) => { const u = g.userData; u.from = { p: g.position.clone(), yaw: g.rotation.y, sc: g.scale.x, q: g.quaternion.equals(Q_ID) ? null : g.quaternion.clone() }; u.to = to; u.mode = kind; u.k = 0; };
+  items.forEach((g) => place(g, shelfPose(g)));
 
   // ---- 屏幕上的东西（都做成纸） ----
   const saved = JSON.parse(localStorage.getItem('livebook.last') || 'null');
   const last = books.some((b) => b.id === saved?.book) ? saved : null;
   const next = nextLesson(books, last);
-  const backBtn = h('button', { class: 'paper-btn', hidden: true, onclick: () => closeFan() }, '‹ 全部科目');
+  const backBtn = h('button', { class: 'paper-btn', hidden: true, onclick: () => closeCell() }, '‹ 书架全景');
   const ui = h('div', { id: 'home' },
     h('header', { class: 'home-top' },
-      h('div', { class: 'home-brand' }, h('b', {}, '活页课本'), h('span', {}, '纸上得来，不再浅')),
+      h('div', { class: 'home-brand' }, h('b', {}, '神奇书架'), h('span', {}, '活页课本')),
       h('div', { class: 'home-find' }, searchBox(books, manifests),          // 找内容的放一起：搜索框，下面是活页总览
         h('button', { class: 'home-link home-overview', onclick: () => openOverview(books, manifests, subjects, pagesOk) }, '⊞ 活页总览'))),
     h('section', { class: 'home-notes' },
       last ? h('a', { class: 'note-card', href: bookHref(last.book) + (last.lesson ? `#live=${last.lesson}` : `#p=${last.page || 0}`) }, h('small', {}, '继续上次'), h('b', {}, last.title), h('span', {}, last.where)) : null,
       next ? h('a', { class: 'note-card next', href: next.href }, h('small', {}, last ? '接着学' : '从这里开始'), h('b', {}, next.title), h('span', {}, next.where)) : null),
-    h('footer', { class: 'home-foot' }, backBtn),          // 摊开一科时的“‹ 全部科目”
+    h('footer', { class: 'home-foot' }, backBtn),          // 推近一格时的“‹ 书架全景”
     homeLine(          // 左下角一行浅色小字：作者小签（指着出二维码）· 反馈与建议 · GitHub · 下载离线版（作者 2026-11-10：首页各种按钮太乱，收成一行）
       authorCard(),
       h('a', { class: 'home-link', href: 'https://derekfuture.club/', target: '_blank', rel: 'noopener', title: '德里克未来：作者主页和联系方式（新窗口）' }, '联系我'),          // 作者 2026-11-13：主站 derekfuture.club 也是联系方式；交流群、微信都放在那边，公众号里不放（导流规范）
@@ -206,7 +288,7 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   document.querySelector('#loader')?.classList.add('done');
 
   // ---- 机位：把要看的东西（几个点）放进屏幕上空出来的那块（上面是标题和搜索框，右边是便签，下面是按钮），尽量大 ----
-  let open = null, leaving = null, hoverS = null, hoverB = null;
+  let open = null, leaving = null, hoverS = null, hoverB = null, hoverT = null, hoverOv = false, other = null, hoverC = null, hoverE = null;
   const frame = (pts, el, { bottom = 76, minDist = 0, center = false } = {}) => {          // 下面只剩左下角一行小字：给桌上的几科多留点地方
     const ph = viewport.width <= 760, top = ui.querySelector('.home-top')?.getBoundingClientRect();
     const rect = { l: ph ? 8 : 56, r: viewport.width - (ph ? 8 : 56), t: ph && top ? top.bottom + 14 : 150, b: viewport.height - bottom };          // 手机：左右几乎贴边、从标题栏下面开始，桌上的几摞书尽量大、好点
@@ -235,30 +317,20 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
     }
     return { target, dir, dist };
   };
-  const corners = (obj) => { obj.updateWorldMatrix(true, true); const b = new THREE.Box3().setFromObject(obj), out = []; for (let i = 0; i < 8; i++) out.push(new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z)); return out; };
+  // 全景：整面架子；推近一格：那一格的八个角。几块层板、隔板挡不着——俯角小，正着看进去
+  const boxPts = (x0, x1, y0, y1, z0 = SHELF.backZ, z1 = MOUTH + 0.04) => {
+    const pts = [];
+    for (const z of [z0, z1]) for (const y of [y0, y1]) for (const x of [x0, x1]) pts.push(new THREE.Vector3(x, y, z));
+    return pts;
+  };
   const homeShot = (instant = false) => {
     stage.cameraOffsetX = 0;
-    const pts = [];
-    for (const s of subjects) { pts.push(...corners(s.card)); if (s.thing) pts.push(...corners(s.thing.userData.body || s.thing)); }
-    for (const g of items) { const P = stackPose(g), u = g.userData; for (const sx of [-1, 1]) for (const sz of [-1, 1]) pts.push(new THREE.Vector3((sx * u.W) / 2, u.T / 2, (sz * BOOK_H) / 2).applyAxisAngle(Y, P.yaw).add(P.p)); }
-    const el = THREE.MathUtils.degToRad(tall ? 56 : 36);
-    let framing;
-    if (sparseDesk) {
-      // 按网站三科的占地估算取景距离，再把实际有的书和器材摆在画面中央。
-      const reference = [];
-      for (let i = 0; i < 3; i++) {
-        const { x, z } = deskSlot(i, 3);
-        for (const dx of [-0.46, 0.46]) for (const dy of [0, 0.34]) for (const dz of [-0.33, 0.46]) reference.push(new THREE.Vector3(x + dx, dy, z + dz));
-      }
-      framing = frame(pts, el, { minDist: frame(reference, el).dist, center: true });
-    } else framing = frame(pts, el);
-    stage.shot({ ...framing, instant, minEl: 0.05 });
+    stage.shot({ ...frame(boxPts(-SHELF.w / 2, SHELF.w / 2, 0, SHELF.h), THREE.MathUtils.degToRad(tall ? 42 : 16), { minDist: 5 }), instant, minEl: 0.05 });
   };
-  const fanShot = (s, instant = false) => {
+  const cellShot = (c, instant = false) => {
     stage.cameraOffsetX = 0;
-    const pts = [];
-    for (const g of items) if (g.userData.s === s) { const P = fanPose(g), u = g.userData; for (const sx of [-1, 1]) for (const sz of [-1, 1]) pts.push(new THREE.Vector3((sx * u.W) / 2, u.T / 2, (sz * BOOK_H) / 2 + (sz > 0 ? 0.12 : 0)).applyAxisAngle(Y, P.yaw).add(P.p)); }          // 前面留出小纸条的地方
-    stage.shot({ ...frame(pts, THREE.MathUtils.degToRad(62), { bottom: 150 }), instant });
+    const el = THREE.MathUtils.degToRad(tall ? (c.kind === 'exp' ? 46 : 42) : c.kind === 'exp' ? 38 : 13);          // 实验抽屉：镜头抬高往抽屉里看，后排的卡也看得见
+    stage.shot({ ...frame(boxPts(c.x0, c.x1, c.y0, c.y1, SHELF.backZ, MOUTH + 0.03), el, { bottom: 120 }), instant, minEl: 0.05 });
   };
   const deskShot = (u, instant = false) => { stage.cameraOffsetX = 0; const Wv = u.W * u.sv; stage.shot({ target: new THREE.Vector3(Wv / 2, 0, 0.06), dir: new THREE.Vector3(0, Math.sin(BOOK_ELEV), Math.cos(BOOK_ELEV)), dist: stage.fitDistance(Wv * 1.25, 2 * 1.2, 1.04), instant }); };
 
@@ -266,22 +338,30 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   const slips = new Map();
   const slipOf = (g) => {
     let t = slips.get(g);
-    if (!t) { const u = g.userData, p = progress(u.id, manifests[u.id]); t = tag(`<b>${u.b.vol}</b><small>${p.where} · 活页 ${p.done}/${p.total}</small>`, 'desk-slip', () => openBook(u.id)); t.show(false); slips.set(g, t); }
+    if (!t) {
+      const u = g.userData;
+      if (u.exp) t = tag(`<b>${u.exp.stampName}</b><small>${u.exp.n} 张活页 · 点一下推开抽屉</small>`, 'desk-slip');          // 全景指着实验抽屉：标签牌远看小，纸条替它说这一格是什么
+      else if (u.lesson) t = tag(`<b>${u.lesson.title}</b><small>${u.b.subject} ${u.b.vol} · ${u.lesson.fig || ''}</small>`, 'desk-slip', () => openLesson(u.lesson));          // 抽屉里的活页卡：纸条写着哪一张，点卡翻开书里那一张
+      else { const p = progress(u.id, manifests[u.id]); t = tag(`<b>${u.b.vol}</b><small>${p.where} · 活页 ${p.done}/${p.total}</small>`, 'desk-slip', () => openBook(u.id)); }
+      t.anchor(-50, -100).show(false);
+      if (u.exp) t.noPointer();          // 纸条浮在抽屉口正中：别接指针（不然盖住光标，canvas 一收到 pointerleave 悬停就灭了）；整个抽屉口本来就点得开
+      slips.set(g, t);
+    }
     return t;
   };
 
-  // ---- 摊开一科、收回去、拿一本书 ----
-  function openFan(s) {
-    if (open === s || leaving) return;
-    if (open) closeFan(true);
-    open = s; backBtn.hidden = false;
-    for (const g of items) if (g.userData.s === s) { move(g, fanPose(g), 'tofan'); g.userData.hiCover(); }          // 摊开来看得大：换高清封面
-    fanShot(s); mood.focus(fanCenter(s));
+  // ---- 推近一格、退回全景、拿一本书 ----
+  function openCell(c) {
+    if ((!c?.subject && c?.kind !== 'exp') || open === c || leaving) return;
+    if (open) closeCell(true);
+    open = c; backBtn.hidden = false;
+    for (const g of items) if (g.userData.s === c.subject) g.userData.midCover();          // 推近了：飞下来的路上会看到封面，给这一格贴上中等的封面
+    cellShot(c); mood.focus(cellCenter(c));
   }
-  function closeFan(quick = false) {
-    const s = open; if (!s) return;
-    open = null; backBtn.hidden = true; hoverB = null;
-    for (const g of items) if (g.userData.s === s) { move(g, stackPose(g), 'tostack'); slipOf(g).show(false); }
+  function closeCell(quick = false) {
+    const c = open; if (!c) return;
+    open = null; backBtn.hidden = true; hoverB = null; hoverC = null;
+    for (const t of slips.values()) t.show(false);
     if (!quick) { homeShot(); mood.focus(null); }
   }
   function openBook(id) {
@@ -293,16 +373,16 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
     leaving = g; ui.classList.add('leaving'); canvas.style.cursor = ''; g.userData.hiCover();
     for (const t of slips.values()) t.show(false);
     move(g, deskPose(g), 'todesk'); moodT = 0; moodRate = 1 / 0.8;          // 书飞过去的这一秒里，光回到书里白天的样子
-    for (const o of items) if (o !== g && o.userData.s === g.userData.s && o.userData.mode !== 'stack') move(o, stackPose(o), 'tostack');          // 别的书收回那一摞（镜头低头看书桌时它们在画面外）
     setTimeout(() => deskShot(g.userData), 160);
   }
+  const openLesson = (L) => { if (leaving) return; location.href = `${bookHref(L.b.id)}#live=${L.id}`; };          // 实验卡：直接翻到书里那一张活页
   // 地理：地球仪的球从架子上飞起来、越来越大，飞到地理世界一打开时地球在屏幕上的位置和大小（earthCircle），这一帧盖着换页面——两个球叠在一起
   function goWorld(s, focus) {
     if (leaving || !s) return;
     const f = focus || (last?.book && s.books.some((b) => b.id === last.book) ? last.book : s.books[0].id);
     leaving = { world: true, s, t: 0, focus: f }; ui.classList.add('leaving'); canvas.style.cursor = ''; hoverS = null;
     preloadWorld();          // 飞的这一秒半里，先把月亮图下好（地球的贴图书桌上的地球仪本来就用着）
-    if (open) closeFan(true);
+    if (open) closeCell(true);
     stage.calm = true;          // 不跟着鼠标晃
     const ball = s.thing?.userData.ball;
     if (ball) {
@@ -345,37 +425,67 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   // ---- 指针 ----
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
   const aim = (e) => { ndc.set((e.clientX / viewport.width) * 2 - 1, -(e.clientY / viewport.height) * 2 + 1); ray.setFromCamera(ndc, stage.camera); };
+  // 拾取：点书脊、书、标签牌、那件东西，都属于它那一格；书脊那一条小面在盒子的前面，先被点着——也归这本书
+  const under = (o, root) => { for (let p = o; p; p = p.parent) if (p === root) return true; return false; };
   const owners = new Map();
-  for (const subject of subjects) {
-    for (const part of [subject.card, subject.thing?.userData.body || subject.thing]) part?.traverse(mesh => { if (mesh.isMesh) owners.set(mesh, subject); });
+  for (const cell of [...cells, ...expCells]) {
+    for (const part of [cell.card, ...(cell.pile || []), cell.subject?.thing?.userData.body || cell.subject?.thing]) part?.traverse(mesh => { if (mesh.isMesh) owners.set(mesh, cell); });
   }
-  for (const book of items) owners.set(book.userData.mesh, book.userData.s);
+  for (const cell of [...cells, ...expCells]) owners.set(cell.door, cell);          // 门板：整格的口都归这一格
+  const cardOwner = new Map();          // 抽屉里的活页卡：点到卡面认出是哪一张
+  for (const cg of cardItems) cg.traverse((m) => { if (m.isMesh) { cardOwner.set(m, cg); owners.set(m, cg.userData.cell); } });
+  for (const book of items) book.traverse((mesh) => { if (mesh.isMesh) owners.set(mesh, book.userData.s.cell); });
   const surfaces = [...owners.keys()];
-  const pickSubject = () => owners.get(ray.intersectObjects(surfaces, false)[0]?.object);
-  const pickBook = () => { const fan = items.filter((g) => g.userData.s === open && g.userData.mode === 'fan'); const hit = ray.intersectObjects(fan.map((g) => g.userData.mesh), false)[0]; return hit ? fan.find((g) => g.userData.mesh === hit.object) : null; };
+  const globeMeshes = new Set();          // 地理的地球仪：点它不是推近格子，是进地理世界
+  geoS?.thing?.traverse((o) => { if (o.isMesh) globeMeshes.add(o); });
+  const hitCell = () => { const hs = ray.intersectObjects(surfaces, false); const h = hs.find((x) => !x.object.userData.door) || hs[0]; return { cell: owners.get(h?.object), obj: h?.object }; };          // 先看真实的东西（书、牌、那件东西），都没有才算点在格子的空处（门板）
+  const pickCell = () => hitCell().cell;
+  const pickBook = () => {
+    const inCell = items.filter((g) => g.userData.s === open?.subject && g.userData.mode === 'cell');
+    const hit = ray.intersectObjects(inCell, true)[0];
+    return hit ? inCell.find((g) => under(hit.object, g)) : null;
+  };
+  const pickCard = () => {
+    const inDrawer = cardItems.filter((cg) => cg.userData.cell === open);
+    const hit = ray.intersectObjects(inDrawer, true)[0];
+    return hit ? cardOwner.get(hit.object) : null;
+  };
   const canvas = document.getElementById('c'), ac = new AbortController(), on = { signal: ac.signal };
   canvas.addEventListener('pointermove', (e) => {
     if (leaving || landing) return;
     aim(e);
-    hoverB = open ? pickBook() : null;
-    hoverS = open ? null : pickSubject();
-    const other = open && !hoverB ? pickSubject() : null;
-    canvas.style.cursor = hoverB || hoverS || (other && other !== open) ? 'pointer' : '';
+    if (open) {
+      hoverB = pickBook(); hoverS = null;
+      hoverC = open.kind === 'exp' ? pickCard() : null;          // 实验抽屉推近了：指着哪张卡
+      const { cell, obj } = hoverB || hoverC ? {} : hitCell();          // 书后面的牌、那件东西也拦得住射线
+      other = cell && cell !== open ? cell : null;
+      hoverT = cell === open && cell.subject?.thing && under(obj, cell.subject.thing) ? cell.subject : null;          // 推近了指着那件东西：它也活过来
+    } else {
+      hoverB = null; other = null; hoverT = null; hoverC = null;
+      const cell = pickCell();
+      hoverS = cell?.subject || null;
+      hoverE = !hoverS && cell?.kind === 'exp' ? cell : null;          // 全景指着实验抽屉：标签牌亮起来
+      hoverOv = cell?.kind === 'overview' || null;
+    }
+    canvas.style.cursor = hoverB || hoverS || hoverOv || hoverT || other || hoverC || hoverE ? 'pointer' : '';
   }, on);
-  canvas.addEventListener('pointerleave', () => { hoverS = hoverB = null; }, on);
+  canvas.addEventListener('pointerleave', () => { hoverS = hoverB = hoverT = hoverC = hoverE = null; }, on);
   canvas.addEventListener('click', (e) => {
     if (leaving || landing) return;
     aim(e);
+    const { cell, obj } = hitCell();
+    const s = cell?.subject;
+    if (cell?.kind === 'overview') return openOverview(books, manifests, subjects, pagesOk);
+    if (s?.name === '地理' && globeMeshes.has(obj)) return goWorld(s);
     if (open) {
-      const g = pickBook(); if (g) return openBook(g.userData.id);
-      const s = pickSubject();
-      if (!s || s === open) return closeFan();
-      return s.name === '地理' ? goWorld(s) : s.books.length === 1 ? openBook(s.books[0].id) : openFan(s);
+      if (cell === open && (under(obj, open.card) || (open.subject?.thing && under(obj, open.subject.thing)))) return;          // 点牌或那件东西：不动
+      if (s && s === open.subject && !obj?.userData.door) { const g = pickBook(); if (g) return openBook(g.userData.id); return; }          // 点这一格的书：拿下来（门板不算——那是格子的空处）
+      if (open.kind === 'exp' && cardOwner.get(obj)?.userData.cell === open) return openLesson(cardOwner.get(obj).userData.lesson);          // 点这一抽屉的活页卡：翻开书里那一张
+      return cell && cell !== open ? openCell(cell) : closeCell();          // 点别的格（别的科、实验小格）：切过去；点这一格的空处或架子木头：回全景
     }
-    const s = pickSubject(); if (!s) return;
-    if (s.name === '地理') goWorld(s); else if (s.books.length === 1) openBook(s.books[0].id); else openFan(s);
+    if (s || cell?.kind === 'exp') openCell(cell);
   }, on);
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && open && !leaving && !document.getElementById('overview')) closeFan(); }, on);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && open && !leaving && !document.getElementById('overview')) closeCell(); }, on);
 
   // ---- 从书里回来（点了“‹ 书架”）：那本书先在书桌中间，揭开盖着的截图以后回到摊开的那一排里 ----
   let backFrom = null;
@@ -393,9 +503,10 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
     waitCover = { g: ret, t: 0, frames: 0, go: () => {
       window.__dropSnap?.();
       setTimeout(() => { moodT = 1; moodRate = 1 / 1.6; }, 340);
-      setTimeout(() => {          // 盖着的截图淡出完了再动（不然有一两帧重影）
-        if (s.books.length > 1) { open = s; backBtn.hidden = false; move(ret, fanPose(ret), 'back'); for (const g of items) if (g.userData.s === s && g !== ret) { move(g, fanPose(g), 'tofan'); g.userData.hiCover(); } fanShot(s); mood.focus(fanCenter(s)); }
-        else { move(ret, stackPose(ret), 'back'); homeShot(); }
+      setTimeout(() => {          // 盖着的截图淡出完了再动（不然有一两帧重影）：镜头推回它那一格，书从桌上飞回架里
+        open = s.cell; backBtn.hidden = false;
+        move(ret, shelfPose(ret), 'back');
+        cellShot(s.cell); mood.focus(cellCenter(s.cell));
       }, 340);
       setTimeout(() => ui.classList.remove('leaving'), 1000);
     } };
@@ -410,15 +521,8 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   } else { homeShot(true); window.__dropSnap?.(); }
   stage.onResize = () => {
     if (leaving) return;
-    if (viewport.phone && tall !== tallDesk()) {
-      tall = tallDesk();
-      subjects.forEach((s, i) => {
-        positionSubject(s, i);
-        s.root.position.set(s.x, 0, s.z);
-        s.root.rotation.y = s.yaw;
-      });
-    }
-    if (open) fanShot(open, true); else homeShot(true);
+    tall = tallDesk();          // 手机转成竖着拿：镜头抬高一点往下看
+    if (open) cellShot(open, true); else homeShot(true);
   };
 
   // ---- 每帧 ----
@@ -428,27 +532,40 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
     if (moodK !== moodT) { moodK = moodT > moodK ? Math.min(moodT, moodK + dt * moodRate) : Math.max(moodT, moodK - dt * moodRate); mood.set(moodK); }
     mood.tick(dt, time);
     for (const s of subjects) {
-      const want = !open && !leaving && hoverS === s ? 1 : 0;
+      const want = leaving ? 0 : (!open && hoverS === s) || (open && hoverT === s) ? 1 : 0;
       s.hot += (want - s.hot) * Math.min(1, dt * 7);
       s.card.userData.face.material.emissiveIntensity = 0.16 + s.hot * 0.12;
       if (leaving?.world && leaving.s === s) continue;          // 飞去地理世界的那一个：下面单独转（不重复转两次）
       s.thing?.userData.tick(dt, s.hot, time);
     }
+    for (const c of expCells) {          // 实验抽屉的标签牌：全景指着哪个抽屉，哪张牌亮起来（同科目牌），牌上浮出纸条替它报名字
+      const want = leaving ? 0 : !open && hoverE === c ? 1 : 0;
+      c.hot = (c.hot || 0) + (want - (c.hot || 0)) * Math.min(1, dt * 7);
+      c.card.userData.face.material.emissiveIntensity = 0.16 + c.hot * 0.12;
+      slipOf(c.card).at(c.cx, c.y0 + 0.13, MOUTH - 0.042).show(c.hot > 0.4 && !leaving && !landing);
+    }
     for (const g of items) {
       const u = g.userData;
-      if (u.mode === 'stack') place(g, stackPose(g));
-      else if (u.mode === 'fan') {
-        const P = fanPose(g); u.hv += ((hoverB === g ? 1 : 0) - u.hv) * Math.min(1, dt * 9);
-        P.p.y += u.hv * 0.03; place(g, P);
-        slipOf(g).at(P.p.x, 0.004, P.p.z + BOOK_H / 2 + 0.07).show(!leaving);
+      if (u.mode === 'cell') {
+        const P = shelfPose(g);
+        u.hv += ((hoverB === g ? 1 : 0) - u.hv) * Math.min(1, dt * 9);
+        P.p.y += u.hv * 0.03;          // 指着它：从架子上轻轻抽出一点，书头顶上浮出小纸条（底边贴着书头）
+        place(g, P);
+        slipOf(g).at(P.p.x, u.s.cell.y0 + BOOK_H + u.hv * 0.03 + 0.02, P.p.z).show(u.hv > 0.35 && !leaving && !landing);
       } else if (u.mode !== 'held') {
         u.k = clamp01(u.k + dt / (u.mode === 'todesk' || u.mode === 'back' ? 1.0 : 0.75));
-        place(g, lerpPose(u.from, u.mode === 'tostack' ? stackPose(g) : u.to, u.k, u.mode));
+        place(g, lerpPose(u.from, u.to, u.k, u.mode));
         if (u.k >= 1) {
           if (u.mode === 'todesk') { u.wait = (u.wait || 0) + dt; if (!u.sent && (stage.settled(0.006) || u.wait > 0.9)) { u.sent = true; enter(g); return; } continue; }          // 镜头停稳了再换（两边是同一个画面）
-          u.mode = u.mode === 'tostack' || (u.mode === 'back' && open !== u.s) ? 'stack' : 'fan';
+          u.mode = 'cell';          // back：回到架上自己那格，立好
         }
       }
+    }
+    for (const cg of cardItems) {          // 抽屉里的活页卡：指着哪张，哪张抬起来、头上浮出小纸条（底边贴着卡头）
+      const u = cg.userData;
+      u.hv += ((hoverC === cg ? 1 : 0) - u.hv) * Math.min(1, dt * 9);
+      cg.position.y = u.cell.y0 + u.hv * 0.035;
+      slipOf(cg).at(cg.position.x, u.cell.y0 + CARD_H + u.hv * 0.035 + 0.02, cg.position.z).show(u.hv > 0.35 && !leaving && !landing);
     }
     if (landing) {          // 从地理世界回来：球落回铜圈，夜色退去，窗光回来
       const Lg = landing; Lg.t += dt;
@@ -481,7 +598,7 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   };
   stage.updaters.add(tick);
   stage.start();
-  window.__home = { stage, items, subjects, openBook, openFan, closeFan, goWorld };          // 给测试、录屏脚本用（同书里的 window.__lb）
+  window.__home = { stage, items, cards: cardItems, subjects, cells: [...cells, ...expCells], openBook, openCell, closeCell, goWorld, hit: (x, y) => { aim({ clientX: x, clientY: y }); const { cell, obj } = hitCell(); return { cell: cell ? (cell.subject?.name || cell.stampName || cell.kind) : null, door: !!obj?.userData.door }; } };          // 给测试、录屏脚本用（同书里的 window.__lb）；hit：屏幕上这一点拾取到了哪一格
 }
 
 /**
@@ -493,8 +610,8 @@ function windowLight(stage, target) {
   const desk = stage.desk?.material;
   const base = { hI: hemi.intensity, hC: hemi.color.clone(), hG: hemi.groundColor.clone(), sI: sun.intensity, sC: sun.color.clone(), bg: sc.background.clone(), fC: sc.fog.color.clone(), fN: sc.fog.near, fF: sc.fog.far, dC: desk?.color.clone() };
   const dusk = { hI: 0.62, hC: new THREE.Color(0xa7b6d2), hG: new THREE.Color(0x5b4534), sI: 0.22, sC: new THREE.Color(0xffe2bd), bg: new THREE.Color(0x2b231d), fC: new THREE.Color(0x2b231d), fN: 5.2, fF: 12.5, dC: new THREE.Color(0xd6cbbd) };          // 桌面：窗光底下木头不那么橙
-  const LIGHT = new THREE.Vector3(-5.4, 6.4, -6.1);          // 窗在哪个方向（离那几科多远）：和物理那束白光的方向一致
-  const spot = new THREE.SpotLight(0xffe6c8, 0, 0, 0.19, 0.3, 0);
+  const LIGHT = new THREE.Vector3(-5.4, 6.4, 6.1);          // 窗在观者的左后方（画面外）：光从这边斜照到架上——书脊亮着，书的影子斜落在背板上（和物理那束白光同一个方向；不能在架子背后，背板会把它全挡掉）
+  const spot = new THREE.SpotLight(0xffe6c8, 0, 0, 0.3, 0.3, 0);          // 张角放宽一点：整面 6.6 米宽的架子都在光里
   spot.position.copy(target).add(LIGHT); spot.target.position.copy(target);
   spot.map = goboTexture(); spot.castShadow = true; spot.shadow.mapSize.set(2048, 2048); spot.shadow.bias = -0.0002; spot.shadow.normalBias = 0.008;
   Object.assign(spot.shadow.camera, { near: 3, far: 22 });
@@ -517,9 +634,9 @@ function windowLight(stage, target) {
   curtain.renderOrder = 50; curtain.frustumCulled = false; curtain.raycast = () => {}; sc.add(curtain);
   const L = (a, b, k) => a + (b - a) * k;
   let kNow = 0, nNow = 0, fogOff = 0;
-  // 雾从那几科身后才开始（电脑上看那几科时镜头离它们约 4.7）。手机竖着拿时几科排成一列，镜头要退到 9 左右才框得下，
-  // 雾还按电脑的距离算的话，书和桌签都蒙在雾里发黑（作者 2026-11-10：手机首页书本都是黑的）。镜头比这个远多少，雾就往后挪多少
-  const FOG_REF = 4.75;
+  // 雾从架子身后才开始（电脑上看全景时镜头离架子约 5.5）。手机竖着拿时镜头要退得更远才框得下，
+  // 雾还按电脑的距离算的话，书和标签牌都蒙在雾里发黑。镜头比这个远多少，雾就往后挪多少
+  const FOG_REF = 5.5;
   const fog = () => { sc.fog.near = L(L(base.fN, dusk.fN + fogOff, kNow), NIGHT.fN, nNow); sc.fog.far = L(L(base.fF, dusk.fF + fogOff, kNow), NIGHT.fF, nNow); };
   const aimAt = target.clone(), home = target.clone();          // 窗光照着哪里：平时是那几科，摊开一科时挪到摊开的那一排（光的方向不变，影子还是朝右前方）
   const api = {
@@ -586,28 +703,134 @@ function disposeTree(root) {
   });
 }
 
-/** 桌签：一张对折的卡片立在桌上，正面写着科目（楷体，字距拉开）、版本 · 几册 · 几张活页，顶上一道这一科的颜色 */
-function tentCard(s) {
-  const CW = 0.52, CH = 0.185, TILT = 12 * D2R;
+/** 格口的标签牌：一张小卡片立在层板前沿上、往后仰着——正面写着科目（楷体，字距拉开）、版本 · 几册 · 几张活页，顶上一道这一科的颜色 */
+function cellLabel({ name, color, sub, hint }) {
+  const CW = 0.5, CH = 0.13, TILT = 22 * D2R;          // 仰得少一点：全景的镜头本来就往下看，牌再仰字就看不清了
   const W = 1024, H = Math.round((W * CH) / CW), c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d');
   g.fillStyle = '#fbf8f0'; g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 900; i++) { g.strokeStyle = `rgba(150,130,100,${Math.random() * 0.05})`; g.lineWidth = 1 + Math.random(); const x = Math.random() * W, y = Math.random() * H, a = Math.random() * Math.PI; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 10, y + Math.sin(a) * 10); g.stroke(); }     // 纸的纤维
-  g.fillStyle = s.color; g.fillRect(0, 0, W, 9);
+  for (let i = 0; i < 500; i++) { g.strokeStyle = `rgba(150,130,100,${Math.random() * 0.05})`; g.lineWidth = 1 + Math.random(); const x = Math.random() * W, y = Math.random() * H, a = Math.random() * Math.PI; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 10, y + Math.sin(a) * 10); g.stroke(); }     // 纸的纤维
+  g.fillStyle = color; g.fillRect(0, 0, W, 8);
   g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-  g.fillStyle = '#2c3245'; g.font = '700 150px "Kaiti SC", "STKaiti", "KaiTi", serif'; g.fillText([...s.name].join(' '), W / 2, 172);
-  g.fillStyle = '#6b5f48'; g.font = '54px "Songti SC", "STSong", serif'; g.fillText(`${s.publisher} · ${s.books.length} 册 · ${s.leaves} 张活页`, W / 2, 262);
-  g.fillStyle = s.color; g.font = '700 54px "Songti SC", "STSong", serif';          // 点一下会怎样（第一次来的人一看就知道）
-  g.fillText(s.name === '地理' ? '点一下 · 进入地理世界' : s.books.length > 1 ? '点一下 · 展开课本' : '点一下 · 打开课本', W / 2, 340);
+  g.fillStyle = '#2c3245'; g.font = '700 90px "Kaiti SC", "STKaiti", "KaiTi", serif'; g.fillText([...name].join(' '), W / 2, 104);
+  g.fillStyle = '#6b5f48'; g.font = '40px "Songti SC", "STSong", serif'; g.fillText(sub, W / 2, 182);
+  g.fillStyle = color; g.font = '700 40px "Songti SC", "STSong", serif';          // 点一下会怎样（第一次来的人一看就知道）
+  g.fillText(hint, W / 2, 238);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 16;
   const card = new THREE.Group();
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), new THREE.MeshLambertMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.16 }));          // 立着的面太阳照得少：自己亮一点，字才清楚
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), new THREE.MeshLambertMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.16 }));          // 立着的面窗光照得少：自己亮一点，字才清楚
   face.rotation.x = -TILT; face.position.set(0, (CH / 2) * Math.cos(TILT), (CH / 2) * Math.sin(TILT));
   const back = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), new THREE.MeshLambertMaterial({ color: 0xf3eee2 }));
   back.rotation.set(TILT, Math.PI, 0); back.position.set(0, (CH / 2) * Math.cos(TILT), -(CH / 2) * Math.sin(TILT));
   for (const m of [face, back]) { m.castShadow = true; m.receiveShadow = true; card.add(m); }
   card.userData.face = face;
   return card;
+}
+
+// ---- 架子的木头：程序画的深胡桃木纹（同 Stage._desk 的画法），免得再带一张贴图 ----
+let WOOD_TEX = null;
+function woodTexture() {
+  if (WOOD_TEX) return WOOD_TEX;
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+  g.fillStyle = '#4a3527'; g.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 800; i++) {
+    const y = Math.random() * 512, w = 150 + Math.random() * 400, x = Math.random() * 512 - 60;
+    g.strokeStyle = `hsla(${22 + Math.random() * 8}, ${34 + Math.random() * 10}%, ${10 + Math.random() * 14}%, ${0.07 + Math.random() * 0.13})`;
+    g.lineWidth = 0.5 + Math.random() * 2;
+    g.beginPath(); g.moveTo(x, y);
+    for (let k = 1; k <= 8; k++) g.lineTo(x + (w * k) / 8, y + Math.sin(k * 0.9 + y) * 2 + (Math.random() - 0.5) * 1.6);
+    g.stroke();
+  }
+  WOOD_TEX = new THREE.CanvasTexture(c); WOOD_TEX.colorSpace = THREE.SRGBColorSpace; WOOD_TEX.wrapS = WOOD_TEX.wrapT = THREE.RepeatWrapping; WOOD_TEX.repeat.set(1.5, 1.5); WOOD_TEX.anisotropy = 8;
+  WOOD_TEX.userData.shared = true;          // 整面架子共用这一张：disposeTree 不收它
+  return WOOD_TEX;
+}
+function woodMat(tint = 0xffffff) { return new THREE.MeshLambertMaterial({ map: woodTexture(), color: tint }); }
+
+/** 架子：背板、两侧板、层板（底座、实验区的顶、中排的底、上排的底、顶）、隔板（上中排三列之间两道；实验区四列三道＋两小排之间一道薄板） */
+function shelfFurniture(group) {
+  const mid = SHELF.backZ + SHELF.depth / 2;
+  const board = (w, h, d, x, y, z, tint) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), woodMat(tint));
+    m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; group.add(m); return m;
+  };
+  board(SHELF.w, SHELF.h, SHELF.t, 0, SHELF.h / 2, SHELF.backZ - SHELF.t / 2);                 // 背板
+  board(SHELF.t, SHELF.h, SHELF.depth + SHELF.t, -(SHELF.w + SHELF.t) / 2, SHELF.h / 2, mid);
+  board(SHELF.t, SHELF.h, SHELF.depth + SHELF.t, (SHELF.w + SHELF.t) / 2, SHELF.h / 2, mid);   // 两侧板
+  board(SHELF.w, ROW_C.y, SHELF.depth, 0, ROW_C.y / 2, mid, 0xe8dcc8);                          // 底座（浅一点，脚）
+  board(SHELF.w, 0.03, SHELF.depth, 0, ROW_B.y - 0.015, mid);                                   // 0.72–0.75：实验区的顶、中排的底
+  board(SHELF.w, 0.03, SHELF.depth, 0, ROW_A.y - 0.015, mid);                                   // 1.44–1.47：中排的顶、上排的底
+  const capH = SHELF.h - (ROW_A.y + ROW_A.h);
+  board(SHELF.w, capH, SHELF.depth, 0, ROW_A.y + ROW_A.h + capH / 2, mid);                      // 顶
+  for (const x of [-1.1, 1.1]) board(0.024, ROW_A.y + ROW_A.h - ROW_B.y, 0.44, x, (ROW_B.y + ROW_A.y + ROW_A.h) / 2, mid);    // 上、中排的列隔板
+  for (const x of [-1.65, 0, 1.65]) board(0.02, ROW_C.h, 0.44, x, ROW_C.y + ROW_C.h / 2, mid);  // 实验区的列隔板
+  board(SHELF.w, ROW_C.sub[1] - ROW_C.sub[0], 0.44, 0, (ROW_C.sub[0] + ROW_C.sub[1]) / 2, mid); // 实验区两小排之间
+}
+
+/** 实验抽屉的标签牌：比科目牌小一号，写着这一类（实验、探究……）和几张 */
+function expLabel(name, count) {
+  const CW = 0.36, CH = 0.1, TILT = 22 * D2R;
+  const W = 640, H = Math.round((W * CH) / CW), c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fbf8f0'; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 200; i++) { g.strokeStyle = `rgba(150,130,100,${Math.random() * 0.05})`; g.lineWidth = 1 + Math.random(); const x = Math.random() * W, y = Math.random() * H, a = Math.random() * Math.PI; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 10, y + Math.sin(a) * 10); g.stroke(); }
+  g.fillStyle = EXP_COLORS[name] || '#8a7a5a'; g.fillRect(0, 0, W, 10);
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  g.fillStyle = '#2c3245'; g.font = '700 82px "Kaiti SC", "STKaiti", "KaiTi", serif'; g.fillText(name, W / 2, 106);
+  g.fillStyle = '#6b5f48'; g.font = '38px "Songti SC", "STSong", serif'; g.fillText(`${count} 张 · 点一下看`, W / 2, 164);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 16;
+  const card = new THREE.Group();
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), new THREE.MeshLambertMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.16 }));
+  face.rotation.x = -TILT; face.position.set(0, (CH / 2) * Math.cos(TILT), (CH / 2) * Math.sin(TILT));
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), new THREE.MeshLambertMaterial({ color: 0xf3eee2 }));
+  back.rotation.set(TILT, Math.PI, 0); back.position.set(0, (CH / 2) * Math.cos(TILT), -(CH / 2) * Math.sin(TILT));
+  for (const m of [face, back]) { m.castShadow = m.receiveShadow = true; card.add(m); }
+  card.userData.face = face;
+  return card;
+}
+
+/** 抽屉里的一张活页卡：对折小纸卡站着（往后仰一点），面上写活页标题、哪本书，顶上一道这科的颜色 */
+const CARD_TILT = 14 * D2R;
+function expCard(L, w) {
+  const b = L.b, W = 192, H = Math.max(150, Math.round((W * CARD_H) / w)), c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fbf8f0'; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 40; i++) { g.strokeStyle = `rgba(150,130,100,${Math.random() * 0.05})`; g.lineWidth = 1 + Math.random(); const x = Math.random() * W, y = Math.random() * H, a = Math.random() * Math.PI; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 8, y + Math.sin(a) * 8); g.stroke(); }
+  g.fillStyle = b.color; g.fillRect(0, 0, W, 8);          // 这科的颜色条：一抽屉卡里扫得出哪本是哪科的
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = '#2c3245';
+  g.font = '700 34px "Kaiti SC", "STKaiti", "KaiTi", serif';
+  const chars = Math.floor((W - 12) / 34), lines = [];
+  for (let i = 0; i < L.title.length && lines.length < 2; i += chars) lines.push(L.title.slice(i, i + chars));
+  if (L.title.length > chars * 2) lines[1] = lines[1].slice(0, chars - 1) + '…';
+  for (const [i, ln] of lines.entries()) g.fillText(ln, W / 2, 54 + i * 44);
+  g.fillStyle = '#6b5f48'; g.font = '20px "Songti SC", "STSong", serif'; g.fillText(`${b.subject} ${b.vol}`, W / 2, H - 16);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const card = new THREE.Group();
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(w, CARD_H), new THREE.MeshLambertMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.14 }));
+  face.rotation.x = -CARD_TILT; face.position.set(0, (CARD_H / 2) * Math.cos(CARD_TILT), (CARD_H / 2) * Math.sin(CARD_TILT));
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(w, CARD_H), new THREE.MeshLambertMaterial({ color: 0xf3eee2 }));
+  back.rotation.set(CARD_TILT, Math.PI, 0); back.position.set(0, (CARD_H / 2) * Math.cos(CARD_TILT), -(CARD_H / 2) * Math.sin(CARD_TILT));
+  for (const m of [face, back]) { m.castShadow = m.receiveShadow = true; card.add(m); }
+  card.userData = { lesson: L, b, hv: 0 };
+  return card;
+}
+
+/** 书脊的字：楷体书名（大）＋小字册名，一个字一行竖着排；底是这本书侧面的颜色，上下两道装订的深色 */
+function spineTexture(b, T) {
+  const Hpx = 1024, Wpx = Math.max(36, Math.round((Hpx * T) / BOOK_H));
+  const c = document.createElement('canvas'); c.width = Wpx; c.height = Hpx;
+  const g = c.getContext('2d');
+  g.fillStyle = '#' + b.side.toString(16).padStart(6, '0'); g.fillRect(0, 0, Wpx, Hpx);
+  g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(0, 0, Wpx, 18); g.fillRect(0, Hpx - 18, Wpx, 18);
+  const col = new THREE.Color(b.side), lum = 0.299 * col.r + 0.587 * col.g + 0.114 * col.b;
+  g.fillStyle = lum > 0.55 ? '#2c3245' : '#f4efe2';          // 底色深浅挑字的颜色
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  let y = 150;          // 从书脊上端往下写（现代课本的书脊字就是从上往下排的）：下端留着，不进标签牌挡住的那一截
+  const put = (str, size, bold) => { g.font = `${bold ? '700 ' : ''}${size}px "Kaiti SC", "STKaiti", "KaiTi", serif`; for (const ch of str) { if (ch === ' ') { y += size * 0.45; continue; } g.fillText(ch, Wpx / 2, y + size / 2); y += size * 1.2; } };
+  put(b.subject, Math.round(Wpx * 0.8), true);
+  y += 24;
+  put(b.vol, Math.max(14, Math.round(Wpx * 0.5)), false);
+  return new THREE.CanvasTexture(c);
 }
 
 // ================= 每一科的那件东西（底面落在 y = 0；userData.tick(dt, hot, time)：hot = 0 平时，1 指着它） =================
@@ -755,6 +978,49 @@ function flaskThing() {
     body.quaternion.setFromAxisAngle(ax, amp * 0.05);          // 瓶子绕一个小圈
     surfG.position.y = LV + amp * 0.002;
     surfG.quaternion.setFromAxisAngle(ax, -amp * 0.09);          // 液面落后半拍，往反方向斜
+  };
+  return g;
+}
+
+/**
+ * 生物：一台老式的学生显微镜——乌黑的镜身、黄铜的调焦旋钮，载物台上压着一片玻璃标本；底下的反光镜仰起来，正好对着窗。
+ * 指着它：调焦的旋钮转起来，镜筒轻轻一沉（对上焦了），反光镜把窗光一收，亮起来。
+ */
+function microscopeThing() {
+  const g = new THREE.Group(), tubeG = new THREE.Group();
+  const finish = (color, metalness, roughness) => new THREE.MeshStandardMaterial({ color, metalness, roughness });
+  const enamel = finish(0x23282c, 0.14, 0.42), brass = finish(0xc69a4c, 0.62, 0.32), steel = finish(0xc4d0d4, 0.58, 0.3), pale = finish(0xe8f0e6, 0.16, 0.5);
+  const put = (geo, mat, p, parent = g) => { const m = new THREE.Mesh(geo, mat); m.position.set(...p); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
+  put(new THREE.CylinderGeometry(0.058, 0.064, 0.014, 36), enamel, [0, 0.007, 0]).scale.z = 1.7;          // 鹅卵石形的底座
+  put(new THREE.CylinderGeometry(0.013, 0.013, 0.078, 18), enamel, [0, 0.053, -0.066]);          // 立柱
+  const arm = new THREE.Group(); arm.position.set(0, 0.092, 0.022); arm.rotation.y = -Math.PI / 2; g.add(arm);          // 弓形的镜臂：一段四分之一圆弧，从立柱顶弯到镜筒背后
+  const arc = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.012, 14, 30, Math.PI / 2), enamel);
+  arc.rotation.z = Math.PI / 2; arc.castShadow = arc.receiveShadow = true; arm.add(arc);
+  put(new THREE.CylinderGeometry(0.0145, 0.0145, 0.02, 20), brass, [0, 0.18, 0.022]);          // 镜臂顶上那颗铜套：镜筒从这里穿过去
+  tubeG.position.set(0, 0, 0.022); g.add(tubeG);
+  put(new THREE.CylinderGeometry(0.0125, 0.0125, 0.076, 20), enamel, [0, 0.158, 0], tubeG);          // 镜筒
+  put(new THREE.CylinderGeometry(0.0148, 0.0136, 0.026, 20), steel, [0, 0.209, 0], tubeG);          // 目镜
+  put(new THREE.CylinderGeometry(0.0092, 0.0056, 0.02, 18), brass, [0, 0.109, 0], tubeG);          // 物镜（对着标本的小铜鼻子）
+  put(new THREE.BoxGeometry(0.062, 0.005, 0.056), enamel, [0, 0.083, 0.022]);          // 载物台
+  put(new THREE.BoxGeometry(0.028, 0.002, 0.034), pale, [0.003, 0.0865, 0.022]);          // 台上一片玻璃标本（微偏一点）
+  for (const sx of [-1, 1]) put(new THREE.BoxGeometry(0.006, 0.0016, 0.014), steel, [0.003 + sx * 0.011, 0.0872, 0.022]);          // 两枚小压片夹
+  put(new THREE.CylinderGeometry(0.0024, 0.0024, 0.044, 10), brass, [0, 0.036, 0.022]);          // 反光镜的小轴
+  const mirMat = new THREE.MeshStandardMaterial({ color: 0xcfe4f2, metalness: 0.85, roughness: 0.12, emissive: 0xbfd9ff, emissiveIntensity: 0.05 });
+  const mir = new THREE.Mesh(new THREE.CircleGeometry(0.016, 32), mirMat);
+  mir.rotation.x = -50 * D2R; mir.position.set(0, 0.056, 0.022); mir.castShadow = true; g.add(mir);
+  const knobs = [];
+  for (const sx of [-1, 1]) {          // 调焦旋钮：镜臂两侧各一，一截黄铜的轴（套在外组里，转的是轴自己）
+    const k = new THREE.Group(); k.position.set(sx * 0.022, 0.115, -0.058); k.rotation.z = Math.PI / 2; g.add(k);
+    knobs.push(put(new THREE.CylinderGeometry(0.015, 0.015, 0.011, 22), brass, [0, 0, 0], k));
+  }
+  g.rotation.y = -0.42;          // 斜着摆：正面朝左前方，反光镜仰起来正对着窗
+  let k = 0, spin = 0;
+  g.userData.tick = (dt, hot) => {
+    k += (Math.min(1, hot) - k) * Math.min(1, dt * 4);
+    spin += dt * (0.25 + k * 5.5);
+    for (const kn of knobs) kn.rotation.y = spin;
+    tubeG.position.y = -k * 0.005;          // 镜筒轻轻一沉：对上焦了
+    mirMat.emissiveIntensity = 0.05 + k * 0.55;          // 反光镜把窗光一收，亮了
   };
   return g;
 }

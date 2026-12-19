@@ -63,11 +63,11 @@ def card(L):
             f'<div class="meta">{ABBR[L["bid"]]} · 课本第 {L["page"]} 页{(" · " + html.escape(L["fig"])) if L["fig"] else ""}</div>'
             f'<div class="ask">{html.escape(L["ask"])}</div></div></div>')
 def section(title, ls): return f'<div class="sec">{title}</div><div class="grid">{"".join(card(L) for L in ls)}</div>'
-def header(t, s): return f'<div class="brand"><b>活页课本</b><span>地理 · 测试版</span><em class="tag">{t}</em></div><div class="hd" style="margin-top:22px"><span>{s}</span></div>'
+def header(t, s): return f'<div class="brand"><b>神奇书架</b><span>地理 · 测试版</span><em class="tag">{t}</em></div><div class="hd" style="margin-top:22px"><span>{s}</span></div>'
 # 封面
 n_j = sum(len(lessons(b)) for b in ['dili-7s', 'dili-8s', 'dili-8x']); n_s = sum(len(lessons(b)) for b in ['dili-bx1', 'dili-bx2', 'dili-xb1', 'dili-xb2'])
 page('01_cover', f'''
-<div class="brand"><b>活页课本</b><span>纸上得来，不再浅</span><em class="tag">地理 · 测试版</em></div>
+<div class="brand"><b>神奇书架</b><span>纸上得来，不再浅</span><em class="tag">地理 · 测试版</em></div>
 <h1>人教版地理课本上的图，<br>翻开就能动手</h1>
 <div class="sub">初中 {n_j} 张、高中 {n_s} 张，一共 {n_j + n_s} 张活页</div>
 <div class="hero"><img src="file://{T}/_world.png"></div>

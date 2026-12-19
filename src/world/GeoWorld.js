@@ -70,7 +70,7 @@ export async function bootGeoWorld(stage, { focus = null, settle = 0 } = {}) {
   stage.resetView(); stage.calm = false;          // 从书桌直接接过来（同一个舞台）：书桌那边的视角偏移、“不跟鼠标晃”都清掉
   if (new URLSearchParams(location.search).has('cover')) document.body.classList.add('geo-cover');          // 公众号封面：只留画面（地球、月亮、太阳、书圈），不要目录和读数
   setFov(stage, WORLD_FOV);
-  document.title = '活页课本 · 地理世界';
+  document.title = '神奇书架 · 地理世界';
   $('#book-title').textContent = '地理世界';
   for (const id of ['#btn-globe', '#btn-toc', '#btn-live']) $(id).hidden = true;
   $('#btn-shelf').textContent = '‹ 书桌';

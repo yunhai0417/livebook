@@ -51,6 +51,11 @@ def main():
             m = src.exists() and re.search(r"(?:^|[\s{,])title:\s*'([^']+)'", src.read_text())          # 活页定义里的 title（有的写在 id、fig 同一行）
             if m: title = m.group(1)
         b["lessons"][r["id"]] = {"title": title, "fig": short_fig(fig), "sec": sec, **({"cap": cap} if cap != title else {})}
+        # 实验类型（活页导出的 stampText，首页书架按它分格）：文件还没写的不带
+        lsrc = ROOT / "src" / "lessons" / f'{r["id"]}.js'
+        if lsrc.exists():
+            m = re.search(r"stampText:\s*'([^']+)'", lsrc.read_text())
+            if m: b["lessons"][r["id"]]["stamp"] = m.group(1)
         b["spots"].append({"lesson": r["id"], "page": r["page"], "bbox": BOX[r["id"]], "label": f"{short_fig(fig)} · 翻开活页"})
     for s in EXTRA_SPOTS:
         for b in books.values():

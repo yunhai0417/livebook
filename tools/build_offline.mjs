@@ -1,7 +1,7 @@
-// 离线版：放 U 盘、拷到教室电脑上，双击 活页课本.html 就能用，不用联网，也不用开服务器。
+// 离线版：放 U 盘、拷到教室电脑上，双击 神奇书架.html 就能用，不用联网，也不用开服务器。
 // 双击打开的网页（file://）不能加载模块文件、不能从文件夹读数据，所以：vite build --mode offline 把代码打成一个文件，
 // 书的目录、封面、pdf.js 的字库和解码器打包进代码（tools/offline_data.mjs），最后连同样式一起塞进一个 HTML。
-// 用法：node tools/build_offline.mjs → dist-offline/<科目>/活页课本.html 和 public/offline-<科目>.{html,zip}
+// 用法：node tools/build_offline.mjs → dist-offline/<科目>/神奇书架.html 和 public/offline-<科目>.{html,zip}
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { visibleBooks, subjectOf } from './release-books.mjs';
@@ -30,16 +30,16 @@ async function buildSubject(subject) {
   checkSize(subject, 'HTML', html.length);
   const folder = offlineFolder(subject);
   const zip = await zipFiles([
-    { name: `${folder}/活页课本.html`, data: html },
+    { name: `${folder}/神奇书架.html`, data: html },
     { name: `${folder}/打开说明.txt`, data: Buffer.from(OFFLINE_README, 'utf8') },
   ]);
   checkSize(subject, 'ZIP', zip.length);
   fs.rmSync(`${dir}/assets`, { recursive: true, force: true });
   fs.rmSync(`${dir}/index.html`);
-  fs.writeFileSync(`${dir}/活页课本.html`, html);
+  fs.writeFileSync(`${dir}/神奇书架.html`, html);
   fs.writeFileSync(`${dir}/${offlineZipName(subject)}`, zip);
   console.log(`${subject.label}离线版（${ids.length} 册）：HTML ${format(html.length)}，ZIP ${format(zip.length)}`);
-  fs.copyFileSync(`${dir}/活页课本.html`, `public${offlinePath(subject, 'html')}`);
+  fs.copyFileSync(`${dir}/神奇书架.html`, `public${offlinePath(subject, 'html')}`);
   fs.copyFileSync(`${dir}/${offlineZipName(subject)}`, `public${offlinePath(subject, 'zip')}`);
 }
 // 等四科都收尾再退出，失败后重试时不会撞上上一轮的写入。
