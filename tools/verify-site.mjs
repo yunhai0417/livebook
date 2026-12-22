@@ -46,7 +46,7 @@ try {
     await page.evaluate(async () => {
       for (const cell of __home.cells.filter(c => c.subject)) {
         __home.openCell(cell);
-        const books = __home.items.filter(g => g.userData.s === cell.subject);
+        const books = __home.items.filter(g => g.userData.cell === cell);          // 一科两格（初中、高中）：每格只等自己那几本的封面
         const t0 = Date.now();
         while (!books.every(g => g.userData.coverReady) && Date.now() - t0 < 15000) await new Promise(r => setTimeout(r, 100));
         __home.closeCell(true);

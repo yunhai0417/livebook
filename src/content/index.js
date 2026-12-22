@@ -32,13 +32,13 @@ export function getBook(id) {
   return { ...b, full: fullTitle(b), lessons, spots: b.spots.filter((s) => lessons[s.lesson]), planned: Object.keys(b.lessons).length };
 }
 
-// 科目：书名“物理 八年级上册”的前半截。颜色取自课本封面（物理偏青蓝、化学偏紫、地理偏青绿），首页的分隔标签、书的侧边用它
+// 科目：书名“物理 八年级上册”的前半截。颜色按《书架卡片样式规范》的学科主色（物理蓝、化学紫、生物绿、地理青、数学青蓝），书脊、标签牌、分隔标签全局都用它
 export const SUBJECTS = {
-  物理: { color: '#2f7bb5', side: 0x3f7cb0 },
-  化学: { color: '#6a58b0', side: 0x5d58a6 },
-  地理: { color: '#2f8f7a', side: 0x3f8c78 },
-  数学: { color: '#1f93b8', side: 0x2f97bb },
-  生物: { color: '#3f9e46', side: 0x3f9e46 },
+  物理: { color: '#1F5C99', side: 0x3568a3 },
+  化学: { color: '#6B46A8', side: 0x7553ae },
+  地理: { color: '#1F6F63', side: 0x2b766c },
+  数学: { color: '#2A8FA8', side: 0x3695ad },
+  生物: { color: '#2E8B57', side: 0x3a9161 },
 };
 const OTHER = { color: '#7a6a4a', side: 0x8a7a5a };
 export const subjectOf = (title) => title.split(' ')[0];
