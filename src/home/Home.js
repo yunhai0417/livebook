@@ -8,7 +8,8 @@ import { viewport } from '../ui/viewport.js';
 //   每张活页是一本站着的小书（书脊朝外：这科的颜色打底、顶上一道类型色带、竖排楷体活页标题），一格里装不下就前后两排，后排垫一级木台阶——两排都露脸；
 //   格口的标签牌带类型的墨线小图（烧瓶、放大镜、眼睛、尺子、齿轮、书签）——图标 + 文案，一眼认出这一类。
 // 两级看：全景看整面架子；点一格推近看格里的书（书脊上的字这时才看得清）。指着一本书它会抬起一点，旁边浮出小纸条（哪一册、翻到哪、活页做了几张）；
-//   再点一本，它飞下来落在书桌中间，变成书里那本书（封面在飞来的路上换高清的）。从书里回来：书先合上，换页面时拿书里最后一帧盖着，
+//   点一本书：它先从架上抽出来、翻个身停在格口外头，封面正对镜头（翻面预览，像拿在手里轻轻晃；纸条这时候说“再点一下拿到书桌看”）；
+//   再点它，才飞下来落在书桌中间，变成书里那本书（封面在飞来的路上换高清的）；点别处就倒着塞回那一排。从书里回来：书先合上，换页面时拿书里最后一帧盖着，
 //   这边画好了再揭开，书飞回架上自己那格。
 //   地理：点哪个学段格的地球仪，球就从那个格飞起来——屋里的窗光暗下去、变成夜空，球越来越大，正好飞到地理世界里地球的位置和朝向，换页面时两个叠在一起；
 //   从地理世界回来倒着放：地球落回起飞的那个学段格，屋里的光再亮起来。
@@ -151,12 +152,12 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
         const u = g.userData;
         u.hiCover = () => {
           if (u.coverHi) return; u.coverHi = true;
-          const t = tex(loader.load(hiUrl, () => { const old = face.map; face.map = t; if (old && old !== t) old.dispose(); u.coverReady = u.coverHiReady = true; }));
+          const t = tex(loader.load(hiUrl, () => { const old = face.map; face.map = t; face.needsUpdate = true; if (old && old !== t) old.dispose(); u.coverReady = u.coverHiReady = true; }));
         };
         u.midCover = () => {
           if (u.coverReady) return;
           if (OFFLINE) return u.hiCover();
-          const t = tex(loader.load(fileUrl(`${base}mid/000.jpg`), () => { if (!u.coverHi) { face.map = t; u.coverReady = true; } }, undefined, () => u.hiCover()));
+          const t = tex(loader.load(fileUrl(`${base}mid/000.jpg`), () => { if (!u.coverHi) { face.map = t; face.needsUpdate = true; u.coverReady = true; } }, undefined, () => u.hiCover()));
         };
         const pages = new THREE.MeshLambertMaterial({ color: 0xf1ebde });
         const mesh = new THREE.Mesh(new THREE.BoxGeometry(W, T, BOOK_H), [pages, new THREE.MeshLambertMaterial({ color: b.side }), face, new THREE.MeshLambertMaterial({ color: b.side }), pages, pages]);   // 封面在 +y、书脊在 -x 面（立起来后朝着观众）
@@ -249,6 +250,20 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   const Q_ID = new THREE.Quaternion();
   const shelfPose = (g) => { const u = g.userData; return { p: new THREE.Vector3(u.shelf.x, u.cell.y0 + BOOK_H / 2, u.shelf.z), yaw: 0, sc: 1, q: u.qStand }; };
   const deskPose = (g) => { const u = g.userData; return { p: new THREE.Vector3((u.W * u.sv) / 2, (u.T * u.sv) / 2, 0), yaw: 0, sc: u.sv }; };
+  // 翻面预览的姿势：书从架上抽出来、翻个身举在格口前面偏下（像从架前把书拿到胸前），封面正对镜头、往镜头那边仰一点（俯角的 0.9 倍）——借 mawise 书架的抽出/翻面状态机：
+  //   先抽出来再转身（转身排在这一路的后面），书角才不会扫到旁边书；塞回去时倒过来：先转回去、再进格。
+  //   举得偏下是必须的：翻开的书比书脊宽一个量级（封面 0.42 vs 书脊 0.03），停在排中间会把邻座几本书脊全挡住、换书没法点；
+  //   举低了身后整排书脊和牌都露出来，竖屏俯角大、镜头下移更多，得举得更低才行（手里这本下沿探出格口一截）。
+  const previewPose = (g) => {
+    const u = g.userData, c = u.cell, el = THREE.MathUtils.degToRad(tall ? 42 : 13) * 0.9;
+    return {
+      p: new THREE.Vector3(u.shelf.x, c.y0 + (tall ? 0 : 0.12), MOUTH + 0.1),          // x 就用书架上原位（mawise 也是从槽里直着抽出来）：往格心挪会把邻座的书整个挡住
+      yaw: 0, sc: 1,
+      //   欧拉顺序用 'XYZ'：先绕 Y 转身、再绕（转身后的）世界 X 仰起来——用 'YXZ' 的话俯仰会先于转身作用，绕到书脊轴上去变成歪斜，
+      //   桌面俯角小（11.7°）看不大出来，竖屏 37.8° 整本书就斜成平行四边形、封面文字看不清了。
+      q: new THREE.Quaternion().setFromEuler(new THREE.Euler(-el, u.shelf.yaw - Math.PI / 2, 0, 'XYZ')).multiply(Q_STAND),
+    };
+  };
   // 地球仪的球在屏幕上的圆（圆心 cx、cy，半径 r，像素）：沿镜头的射线往里 D 远，球放到正好那么大——去地理世界的终点、从那边回来的起点
   const ballAt = (C, B, D = 2.4) => {
     const cam = stage.camera; ndc.set((C.cx / viewport.width) * 2 - 1, -(C.cy / viewport.height) * 2 + 1); ray.setFromCamera(ndc, cam);
@@ -262,13 +277,18 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   };
   const cellCenter = (c) => new THREE.Vector3(c.cx, c.y0 + (c.y1 - c.y0) / 2, MOUTH - 0.28);          // 一格的正中（窗光挪过去照它）
   // 在两个位置之间：路上转过去（立着 ↔ 躺下）。放回架上：先缩小再挪过去（不然又大又近的书迎着镜头冲过来）
+  //   翻面预览这一路（preview 出 / shelve 回）：中途先抽出到格口外头（z 加一道弧）、转身排在后面——转身时书角扫得开，才不会剐到旁边书
   const lerpPose = (A, B, k, kind) => {
     const e = ease(k);
+    const pull = kind === 'preview' || kind === 'shelve';
+    const rq = pull ? ease(clamp01((k - (kind === 'preview' ? 0.35 : 0.25)) / (kind === 'preview' ? 0.65 : 0.55))) : e;
     const p = A.p.clone().lerp(B.p, e);
-    p.y = A.p.y + (B.p.y - A.p.y) * e + Math.sin(Math.PI * k) * (kind === 'todesk' ? 0.24 : 0.15);
-    const sk = kind === 'back' ? 1 - Math.pow(1 - k, 3) : e;
+    const hop = kind === 'todesk' ? 0.24 : pull ? 0 : Math.min(0.15, A.p.distanceTo(B.p) * 0.06);          // back 的那道弧按路程缩一点：书桌回来照旧，从格口挪半步就别跳了
+    p.y = A.p.y + (B.p.y - A.p.y) * e + Math.sin(Math.PI * k) * hop;
+    if (pull) p.z += Math.sin(Math.PI * k) * 0.5;
+    const sk = kind === 'back' ? 1 - Math.pow(1 - k, 3) : pull ? rq : e;
     const out = { p, yaw: 0, sc: A.sc + (B.sc - A.sc) * sk };
-    if (A.q || B.q) out.q = (A.q || Q_ID).clone().slerp(B.q || Q_ID, kind === 'back' ? sk : e);          // 转的那一路跟着缩放的路走：放回去时快到了才躺立过来
+    if (A.q || B.q) out.q = (A.q || Q_ID).clone().slerp(B.q || Q_ID, kind === 'back' ? sk : rq);          // 转的那一路跟着缩放的路走：放回去时快到了才躺立过来
     else out.yaw = A.yaw + (B.yaw - A.yaw) * e;
     return out;
   };
@@ -305,7 +325,7 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   document.querySelector('#loader')?.classList.add('done');
 
   // ---- 机位：把要看的东西（几个点）放进屏幕上空出来的那块（上面是标题和搜索框，右边是便签，下面是按钮），尽量大 ----
-  let open = null, leaving = null, hoverSc = null, hoverB = null, hoverT = null, other = null, hoverC = null, hoverE = null;
+  let open = null, leaving = null, hoverSc = null, hoverB = null, hoverT = null, other = null, hoverC = null, hoverE = null, preview = null;
   const frame = (pts, el, { bottom = 76, minDist = 0, center = false } = {}) => {          // 下面只剩左下角一行小字：给桌上的几科多留点地方
     const ph = viewport.width <= 760, top = ui.querySelector('.home-top')?.getBoundingClientRect();
     const rect = { l: ph ? 8 : 56, r: viewport.width - (ph ? 8 : 56), t: ph && top ? top.bottom + 14 : 150, b: viewport.height - bottom };          // 手机：左右几乎贴边、从标题栏下面开始，桌上的几摞书尽量大、好点
@@ -350,23 +370,52 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
     const el = THREE.MathUtils.degToRad(tall ? 42 : 13);          // 实验格和科目格一个看法：小书站着、后排垫了台阶，不用抬镜头也看得见
     stage.shot({ ...frame(boxPts(soon ? c.cx - 1.7 : c.x0, soon ? c.cx + 1.7 : c.x1, c.y0, c.y1, SHELF.backZ, MOUTH + 0.03), el, { bottom: 120 }), instant, minEl: 0.05 });
   };
+  const previewShot = (c, g, instant = false) => {          // 拿着一本书翻面预览：镜头退半步，把抽出来的这本和它头顶的纸条也框进来
+    const P = previewPose(g), hh = (BOOK_H / 2) * P.sc + 0.12;
+    const pts = [...boxPts(c.x0, c.x1, c.y0, c.y1)];
+    for (const z of [P.p.z - 0.06, P.p.z + 0.06]) for (const y of [P.p.y - hh, P.p.y + hh]) for (const x of [P.p.x - 0.26, P.p.x + 0.26]) pts.push(new THREE.Vector3(x, y, z));
+    stage.cameraOffsetX = 0;
+    stage.shot({ ...frame(pts, THREE.MathUtils.degToRad(tall ? 42 : 13), { bottom: 120 }), instant, minEl: 0.05 });
+  };
   const deskShot = (u, instant = false) => { stage.cameraOffsetX = 0; const Wv = u.W * u.sv; stage.shot({ target: new THREE.Vector3(Wv / 2, 0, 0.06), dir: new THREE.Vector3(0, Math.sin(BOOK_ELEV), Math.cos(BOOK_ELEV)), dist: stage.fitDistance(Wv * 1.25, 2 * 1.2, 1.04), instant }); };
 
   // 摊开的书下面一张小纸条：哪一册、翻到哪、活页做了几张；点它也能打开这本书
   const slips = new Map();
+  const slipText = (u, held) => { const p = progress(u.id, manifests[u.id]); return `<b>${u.b.vol}</b><small>${p.where} · 活页 ${p.done}/${p.total}${held ? ' · 再点一下拿到书桌看' : ''}</small>`; };          // 拿在手里翻面预览时，末尾多一句提示
   const slipOf = (g) => {
     let t = slips.get(g);
     if (!t) {
       const u = g.userData;
       if (u.exp) t = tag(`<b>${u.exp.stampName}</b><small>${u.exp.n} 张活页 · 点一下看</small>`, 'desk-slip');          // 全景指着实验格：标签牌远看小，纸条替它说这一格是什么
       else if (u.lesson) t = tag(`<b>${u.lesson.title}</b><small>${u.b.subject} ${u.b.vol} · ${u.lesson.fig || ''}</small>`, 'desk-slip', () => openLesson(u.lesson));          // 实验格里的小书：纸条写着哪一张，点它翻开书里那一张
-      else { const p = progress(u.id, manifests[u.id]); t = tag(`<b>${u.b.vol}</b><small>${p.where} · 活页 ${p.done}/${p.total}</small>`, 'desk-slip', () => openBook(u.id)); }
+      else t = tag(slipText(u, false), 'desk-slip', () => openBook(u.id));
       t.anchor(-50, -100).show(false);
       if (u.exp) t.noPointer();          // 纸条浮在抽屉口正中：别接指针（不然盖住光标，canvas 一收到 pointerleave 悬停就灭了）；整个抽屉口本来就点得开
       slips.set(g, t);
     }
     return t;
   };
+
+  // ---- 翻面预览（借 mawise 书架的抽出/翻面状态机）：点书先抽出来、转身封面朝人；再点它拿到书桌，点别处塞回去 ----
+  const startPreview = (g) => {
+    const u = g.userData;
+    preview = g;
+    u.hiCover();          // 封面正对人了：换高清的
+    slipOf(g).text(slipText(u, true)).show(false);          // 飞过去的时候纸条先不显，停住了再亮（文字换成“再点一下拿到书桌看”）
+    move(g, previewPose(g), 'preview');
+    previewShot(u.cell, g);
+  };
+  /** 把手里这本塞回那一排。keepShot：镜头别退回平常的格特写（一会儿自己会动镜头的场合用）。返回值：下一本要等它让出格口的毫秒 */
+  function unpreview(keepShot = false) {
+    if (!preview) return 0;
+    const g = preview; preview = null;
+    const t = slips.get(g);
+    if (g.userData.mode !== 'preview') { t?.text(slipText(g.userData, false)); return 0; }
+    if (t) { t.text(slipText(g.userData, false)); t.show(false); }
+    move(g, shelfPose(g), 'shelve');
+    if (!keepShot && open === g.userData.cell) cellShot(open);          // 镜头退回这一格平常的样子
+    return 260;
+  }
 
   // ---- 推近一格、退回全景、拿一本书 ----
   function openCell(c) {
@@ -378,6 +427,7 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   }
   function closeCell(quick = false) {
     const c = open; if (!c) return;
+    unpreview(true);          // 手里有书在预览：先塞回去（镜头一会儿自己会动，不用先退回格特写）
     open = null; backBtn.hidden = true; hoverB = null; hoverC = null;
     for (const t of slips.values()) t.show(false);
     if (!quick) { homeShot(); mood.focus(null); }
@@ -390,6 +440,8 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
     }
     const g = items.find((x) => x.userData.id === id);
     if (!g) { location.href = bookHref(id); return; }
+    if (preview && preview !== g) unpreview(true);          // 拿了别的书（点纸条）：手里这本先塞回去
+    if (preview === g) { slips.get(g)?.text(slipText(g.userData, false)); preview = null; }          // 就是手里这本：从预览的姿势直接起飞
     leaving = g; ui.classList.add('leaving'); canvas.style.cursor = ''; g.userData.hiCover();
     for (const t of slips.values()) t.show(false);
     move(g, deskPose(g), 'todesk'); moodT = 0; moodRate = 1 / 0.8;          // 书飞过去的这一秒里，光回到书里白天的样子
@@ -400,6 +452,7 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   function goWorld(cell, focus) {
     const s = cell?.subject;
     if (leaving || !s) return;
+    unpreview(true);          // 手里有书在预览：先塞回去再走
     const f = focus || (last?.book && cell.books.some((b) => b.id === last.book) ? last.book : cell.books[0].id);
     leaving = { world: true, cell, t: 0, focus: f }; ui.classList.add('leaving'); canvas.style.cursor = ''; hoverSc = null;
     try { sessionStorage.setItem('livebook.geoLevel', cell.level); } catch { /* 隐私模式 */ }          // 回来时球还落回这个学段的地理格
@@ -445,7 +498,7 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   }
 
   // ---- 指针 ----
-  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), qWob = new THREE.Quaternion();
   const aim = (e) => { ndc.set((e.clientX / viewport.width) * 2 - 1, -(e.clientY / viewport.height) * 2 + 1); ray.setFromCamera(ndc, stage.camera); };
   // 拾取：点书脊、书、标签牌、那件东西，都属于它那一格；书脊那一条小面在盒子的前面，先被点着——也归这本书
   const under = (o, root) => { for (let p = o; p; p = p.parent) if (p === root) return true; return false; };
@@ -469,7 +522,7 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   };
   const pickCell = () => hitCell().cell;
   const pickBook = () => {
-    const inCell = items.filter((g) => g.userData.cell === open && g.userData.mode === 'cell');
+    const inCell = items.filter((g) => g.userData.cell === open && (g.userData.mode === 'cell' || g === preview));          // 拿在手里翻面预览的那本也点得着：再点一下就是拿到书桌
     const hit = ray.intersectObjects(inCell, true)[0];
     return hit ? inCell.find((g) => under(hit.object, g)) : null;
   };
@@ -504,9 +557,18 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
     const s = cell?.subject;
     if (s?.name === '地理' && globeMeshes.has(obj)) return goWorld(cell);          // 点哪个格的地球仪，球就从那个格飞起来
     if (open) {
-      if (cell === open && (under(obj, open.card) || (open.thing && under(obj, open.thing)))) return;          // 点牌或那件东西：不动
+      if (cell === open && (under(obj, open.card) || (open.thing && under(obj, open.thing)))) return unpreview();          // 点牌或那件东西：不动（手里有书在预览就先塞回去）
       if (open.kind === 'exp' && cardOwner.get(obj)?.userData.cell === open) return openLesson(cardOwner.get(obj).userData.lesson);          // 实验格推近了，点这本小书：翻开书里那一张（要在“点这一格的书”之前判——实验格也是一格，落到那分支会被空书架吞掉）
-      if (cell === open && !obj?.userData.door) { const g = pickBook(); if (g) return openBook(g.userData.id); return; }          // 点这一格的书：拿下来（门板不算——那是格子的空处）
+      if (cell === open && !obj?.userData.door) {          // 点这一格的书：先抽出来翻面看封面（门板不算——那是格子的空处）
+        const g = pickBook();
+        if (g) {
+          if (g === preview) return openBook(g.userData.id);          // 已经翻过来看封面了：再点一下拿到书桌
+          const wait = unpreview(true);          // 手里原来那本先让出格口，这本再出来（两本同一路线会撞上）
+          setTimeout(() => { if (!leaving && !landing && open === g.userData.cell && g.userData.mode === 'cell') startPreview(g); }, wait);
+          return;
+        }
+        return unpreview();          // 点书缝里的空处：塞回去（没拿书就不动）
+      }
       return cell && cell !== open ? openCell(cell) : closeCell();          // 点别的格（别的科、实验小格）：切过去；点这一格的空处或架子木头：回全景
     }
     if (s || cell?.kind === 'exp' || cell?.kind === 'soon') openCell(cell);
@@ -548,6 +610,7 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   stage.onResize = () => {
     if (leaving) return;
     tall = tallDesk();          // 手机转成竖着拿：镜头抬高一点往下看
+    if (preview && preview.userData.mode === 'preview') { preview.userData.to = previewPose(preview); return previewShot(preview.userData.cell, preview, true); }          // 手里这本：翻身的仰角、大小跟新镜头走
     if (open) cellShot(open, true); else homeShot(true);
   };
 
@@ -578,13 +641,20 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
         u.hv += ((hoverB === g ? 1 : 0) - u.hv) * Math.min(1, dt * 9);
         P.p.y += u.hv * 0.03;          // 指着它：从架子上轻轻抽出一点，书头顶上浮出小纸条（底边贴着书头）
         place(g, P);
-        slipOf(g).at(P.p.x, u.cell.y0 + BOOK_H + u.hv * 0.03 + 0.02, P.p.z).show(u.hv > 0.35 && !leaving && !landing);
+        slipOf(g).anchor(-50, -100).at(P.p.x, u.cell.y0 + BOOK_H + u.hv * 0.03 + 0.02, P.p.z).show(u.hv > 0.35 && !leaving && !landing);          // 预览时纸条吊在书底下，回架上换回头顶（anchor 得跟着搬回来）
       } else if (u.mode !== 'held') {
-        u.k = clamp01(u.k + dt / (u.mode === 'todesk' || u.mode === 'back' ? 1.0 : 0.75));
+        u.k = clamp01(u.k + dt / (u.mode === 'todesk' || u.mode === 'back' ? 1.0 : u.mode === 'preview' || u.mode === 'shelve' ? 0.8 : 0.75));
         place(g, lerpPose(u.from, u.to, u.k, u.mode));
         if (u.k >= 1) {
           if (u.mode === 'todesk') { u.wait = (u.wait || 0) + dt; if (!u.sent && (stage.settled(0.006) || u.wait > 0.9)) { u.sent = true; enter(g); return; } continue; }          // 镜头停稳了再换（两边是同一个画面）
-          u.mode = 'cell';          // back：回到架上自己那格，立好
+          if (u.mode === 'preview') {          // 翻过来举在格口前偏下：封面正对镜头，像拿在手里轻轻晃；纸条吊在书底下（头顶上要让给邻座的书脊）
+            g.position.copy(u.to.p);
+            g.position.y += Math.sin(time * 1.6) * 0.006;
+            g.quaternion.copy(u.to.q).premultiply(qWob.setFromAxisAngle(Y, Math.sin(time * 0.8) * 0.02));
+            slipOf(g).anchor(-50, 0).at(g.position.x, g.position.y - (BOOK_H * u.to.sc) / 2 - 0.05, g.position.z).show(!leaving && !landing);
+            continue;
+          }
+          u.mode = 'cell';          // back / shelve：回到架上自己那格，立好
         }
       }
     }
