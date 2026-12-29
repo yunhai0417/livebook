@@ -418,7 +418,7 @@ body.mood .note-card { filter: brightness(.94) saturate(.95); }
 .home-author.open .author-qr { opacity: 1; transform: none; pointer-events: auto; }
 @media (hover: hover) { .home-author:hover .author-qr { opacity: 1; transform: none; pointer-events: auto; } }
 /* 实验总览：一大张纸 */
-#overview { position: fixed; inset: 0; z-index: 30; background: rgba(60,45,30,.28); display: grid; place-items: center; animation: ovin .4s ease; }
+.home-sheet { position: fixed; inset: 0; z-index: 30; background: rgba(60,45,30,.28); display: grid; place-items: center; animation: ovin .4s ease; }
 @keyframes ovin { from { opacity: 0; } }
 .ov-paper { width: min(1100px, 94vw); height: min(86vh, 900px); display: flex; flex-direction: column; background: #f8f2e3; border-radius: 2px; box-shadow: 0 30px 80px rgba(40,25,10,.45); animation: paperin .5s cubic-bezier(.2,.8,.2,1); }
 .ov-head { display: flex; align-items: center; gap: 24px; padding: 22px 30px 14px; border-bottom: 1.5px solid rgba(42,47,61,.7); margin: 0 26px; padding-left: 0; padding-right: 0; }
@@ -439,6 +439,20 @@ body.mood .note-card { filter: brightness(.94) saturate(.95); }
 .ov-card b { display: block; font: 600 14.5px/1.35 var(--song); }
 .ov-card span { display: block; margin-top: 3px; font: 12px/1.3 var(--sans); color: #8a7d64; }
 .ov-done { position: absolute; right: 8px; top: 8px; font: 700 12px/1 var(--song); font-style: normal; color: #c8341f; border: 1.5px solid #c8341f; padding: 4px 5px; transform: rotate(-8deg); background: rgba(255,255,255,.8); }
+/* 活页视图（lv-）：ov-card 再加一枚类型色胶囊 */
+.lv-type { display: inline-block; margin-top: 7px; padding: 3px 9px 2px; border-radius: 999px; font: 600 11.5px/1 var(--song); font-style: normal; }
+.lv-book { margin: 16px 0 10px; font: 700 14px/1 var(--song); color: #6b5f48; }
+.lv-empty { margin: 48px auto 40px; width: fit-content; font: 15px/1.6 var(--song); color: #8a7d64; }
+/* 知识点视图（kn-）：一节一张纸卡，活页小签按类型着色、做过的描印泥红边 */
+.kn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+.kn-card { background: #fffdf6; padding: 10px 12px 11px; border-radius: 2px; box-shadow: 0 2px 8px rgba(90,70,40,.15); }
+.kn-card b { display: block; font: 600 14.5px/1.4 var(--song); }
+.kn-card span { display: block; margin-top: 3px; font: 12px/1.3 var(--sans); color: #8a7d64; }
+.kn-card .kn-none { color: #b6ab90; }
+.kn-chips { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+.kn-chip { display: inline-block; max-width: 100%; padding: 4px 9px; border-radius: 999px; font: 600 12px/1 var(--song); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kn-chip.done { box-shadow: inset 0 0 0 1.5px #c8341f; }
+.kn-card.loose { opacity: .8; }
 @media (max-width: 760px) {
   .home-top { flex-direction: column; gap: 14px; padding: 18px 16px 0; }
   .home-search { width: 100%; }
@@ -455,6 +469,11 @@ body.mood .note-card { filter: brightness(.94) saturate(.95); }
   .author-chip { padding: 4px; border-radius: 50%; }
   .author-chip span { display: none; }
   .author-qr { left: auto; right: 0; top: calc(100% + 8px); bottom: auto; }
+  /* 窄屏纸面：页签太多，折行会几十行把“合上 ×”顶出画面——页签独占一行、不许压缩，溢出的横着滚 */
+  .home-sheet .ov-head { flex-wrap: wrap; row-gap: 10px; }
+  .home-sheet .ov-head h2 { flex: 1; }
+  .home-sheet .ov-tabs { order: 3; flex-basis: 100%; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+  .home-sheet .ov-tabs > * { flex: none; }
 }
 body.predicting .tag3d:not(.sticky) { visibility: hidden !important; }
 #panel.board.folded > *:not(.p-spine) { visibility: hidden; }
@@ -1206,8 +1225,11 @@ body:not(.mood) .home-link:hover, body:not(.mood) .home-line .feedback-entry:hov
 .home-line .author-chip:hover b { color: #fff3d6; text-decoration: underline; text-underline-offset: 4px; }
 .home-line .author-qr { left: -6px; bottom: calc(100% + 12px); }
 .home-find { display: flex; flex-direction: column; align-items: flex-end; gap: 9px; }
-.home-overview { font: 600 14px/1 var(--song); letter-spacing: .12em; color: #2c3245; padding: 6px 2px; }
-body.mood .home-overview { color: #f1e6cc; text-shadow: 0 1px 8px rgba(0,0,0,.4); }
+.home-views { display: flex; gap: 16px; }
+.home-views button { border: 0; background: none; padding: 6px 0 4px; font: 600 14px/1 var(--song); letter-spacing: .12em; color: #2c3245; cursor: pointer; border-bottom: 2px solid transparent; }
+.home-views button.on { border-bottom-color: currentColor; }
+body.mood .home-views button { color: #f1e6cc; text-shadow: 0 1px 8px rgba(0,0,0,.4); }
+body.mood .home-views button.on { color: #fff; border-bottom-color: rgba(255,246,224,.85); }
 .home-foot { left: auto; right: max(22px, env(safe-area-inset-right)); justify-content: flex-end; }
 @media (max-width: 760px) {
   .home-line { left: 12px; right: 12px; justify-content: center; font-size: 12px; bottom: max(10px, env(safe-area-inset-bottom)); }
@@ -1221,7 +1243,7 @@ body.mood .home-overview { color: #f1e6cc; text-shadow: 0 1px 8px rgba(0,0,0,.4)
   .home-foot { right: 12px; bottom: max(56px, env(safe-area-inset-bottom)); }
 }
 
-/* 手机首页（作者 2026-11-10：上下的界面太大，书桌只剩中间一小块）：标题、标语、活页总览排一行，搜索框矮一点；
+/* 手机首页（作者 2026-11-10：上下的界面太大，书桌只剩中间一小块）：标题、标语、三个视图页签排一行，搜索框矮一点；
    便签缩成两张小条（一行标题、一行出处）；底下那一行小字不折行——“下载离线版”是给电脑、U 盘用的，手机上不放 */
 @media (max-width: 760px) {
   .home-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 9px 10px; padding: max(12px, env(safe-area-inset-top)) 14px 0; }
@@ -1229,7 +1251,8 @@ body.mood .home-overview { color: #f1e6cc; text-shadow: 0 1px 8px rgba(0,0,0,.4)
   .home-brand b { font-size: 21px; letter-spacing: .1em; white-space: nowrap; }
   .home-brand span { margin-top: 0; font-size: 12.5px; letter-spacing: .08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .home-find { display: contents; }
-  .home-overview { grid-column: 2; grid-row: 1; font-size: 12.5px; letter-spacing: .06em; padding: 4px 0; white-space: nowrap; }
+  .home-views { grid-column: 2; grid-row: 1; justify-content: flex-end; gap: 10px; white-space: nowrap; }
+  .home-views button { font-size: 12.5px; letter-spacing: .06em; padding: 4px 0 3px; }
   .home-search { grid-column: 1 / -1; grid-row: 2; width: 100%; }
   .home-search input { padding: 9px 12px; font-size: 13.5px; }
   .home-notes { left: 10px; right: 10px; bottom: max(38px, calc(env(safe-area-inset-bottom) + 28px)); gap: 8px; }

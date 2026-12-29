@@ -73,9 +73,23 @@ try {
     await offline.click();
   } else assert.equal(await offline.count(), 0);
 
-  await page.locator('.home-overview').click();
-  assert.deepEqual(await page.locator('.ov-tabs button').evaluateAll(es => es.map(e => e.dataset.id).sort()), ids);
-  await page.locator('.ov-close').click();
+  // 活页视图（全部类型）：卡片数 === 可见活页总数——同一口径：spots 去重、lesson 条目在、模块在盘、线上藏的去掉
+  await page.locator('.home-views [data-view="leaves"]').click();
+  await page.waitForSelector('.home-sheet');
+  const lvTotal = visibleBooks.reduce((m, b) => m + [...new Set(b.spots.filter(s => b.lessons[s.lesson]).map(s => s.lesson))]
+    .filter(id => !hiddenLessons.has(id) && fs.existsSync(path.join(root, 'src/lessons', id + '.js'))).length, 0);
+  assert.equal(await page.locator('.home-sheet .ov-card').count(), lvTotal, '活页视图卡数');
+  await page.locator('.home-sheet .ov-close').click();
+  await page.waitForSelector('.home-sheet', { state: 'detached' });
+  // 知识点视图：册页签和书目一致；第一册默认亮着，节卡在、小签深链都是 #live=
+  await page.locator('.home-views [data-view="knows"]').click();
+  await page.waitForSelector('.home-sheet');
+  assert.deepEqual(await page.locator('.home-sheet .ov-tabs button').evaluateAll(es => es.map(e => e.dataset.id).sort()), ids);
+  assert.ok((await page.locator('.home-sheet .kn-card').count()) > 0, '知识点节卡一张都没有');
+  const chipHrefs = await page.locator('.home-sheet .kn-chip').evaluateAll(es => es.map(e => e.getAttribute('href')));
+  assert.ok(chipHrefs.length > 0 && chipHrefs.every(x => /#live=[\w-]+$/.test(x)), '知识点小签深链');
+  await page.locator('.home-sheet .ov-close').click();
+  await page.waitForSelector('.home-sheet', { state: 'detached' });
   for (const book of hidden) {
     await page.locator('input[type=search]').fill(book.title);
     assert.ok(!(await page.locator('.search-item span').allTextContents()).includes(`${book.publisher || '人教版'} ${book.title}`), book.id);

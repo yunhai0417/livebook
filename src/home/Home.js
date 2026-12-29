@@ -1,20 +1,22 @@
 import { viewport } from '../ui/viewport.js';
-// 首页：一张书桌，靠里立着一面大书架（图书馆里那种木头大书架）——书的家；书桌中间空着：从架上拿一本书下来，摊在桌上读。
+// 首页分三个区（顶部栏三个页签）：书架（3D）· 活页（HTML 卡片墙）· 知识点（HTML 知识地图）。
+//   书架：一张书桌，靠里立着一面大书架（图书馆里那种木头大书架）——书的家；书桌中间空着：从架上拿一本书下来，摊在桌上读。
 //   架子按学段分区（高中、初中、小学各一排，排左端立一块竖排的铜边学段牌），一排里一格归一科 × 一学段，几科就分几格（加一门学科自动分窄点）：
 //   格口立着标签牌（学段、版本、几册、几张活页），格里书立放着、书脊朝外写着字（楷体书名＋小字册名），
 //   格右边摆着这一科的一件东西——物理：三棱镜（一束白光进去，散开成彩虹）；
 //   化学：锥形瓶（蓝色的硫酸铜溶液）；数学：圆规；地理：复古地球仪（球面就是地理世界那颗地球，按此刻真实的太阳分昼夜）；生物：学生显微镜。
-//   还没书的学段整排放一块“分组卡”占位（淡色虚线轮廓 + 一排类型小签，“暂无书籍 · 即将上架”，不摆装饰道具）。最下面一长排是实验区，按实验类型（实验①②、探究①②、观察、测量、活动、其他）分八小格；
-//   每张活页是一本站着的小书（书脊朝外：这科的颜色打底、顶上一道类型色带、竖排楷体活页标题），一格里装不下就前后两排，后排垫一级木台阶——两排都露脸；
-//   格口的标签牌带类型的墨线小图（烧瓶、放大镜、眼睛、尺子、齿轮、书签）——图标 + 文案，一眼认出这一类。
+//   还没书的学段整排放一块“分组卡”占位（淡色虚线轮廓 + 一排类型小签，“暂无书籍 · 即将上架”，不摆装饰道具）。
 // 两级看：全景看整面架子；点一格推近看格里的书（书脊上的字这时才看得清）。指着一本书它会抬起一点，旁边浮出小纸条（哪一册、翻到哪、活页做了几张）；
 //   点一本书：它先从架上抽出来、翻个身停在格口外头，封面正对镜头（翻面预览，像拿在手里轻轻晃；纸条这时候说“再点一下拿到书桌看”）；
 //   再点它，才飞下来落在书桌中间，变成书里那本书（封面在飞来的路上换高清的）；点别处就倒着塞回那一排。从书里回来：书先合上，换页面时拿书里最后一帧盖着，
 //   这边画好了再揭开，书飞回架上自己那格。
 //   地理：点哪个学段格的地球仪，球就从那个格飞起来——屋里的窗光暗下去、变成夜空，球越来越大，正好飞到地理世界里地球的位置和朝向，换页面时两个叠在一起；
 //   从地理世界回来倒着放：地球落回起飞的那个学段格，屋里的光再亮起来。
+//   活页视图：全部活页一面卡片墙——类型页签（实验/探究/观察/测量/活动/其他，各按数量排）+ 按科目分组，点卡直接翻到书里那一张（#live= 深链）；
+//   知识点视图：知识点 = 课本的节（books.json 的 sec 一一对应）——科目/册页签，一章一节卡（节名、课本页码、这一节几张活页做了几张、活页小签点开进书），
+//   还没做活页的节也亮着“活页还没做”，知识地图完整、看得出覆盖到哪儿。
 // 光：傍晚的太阳从左后方的窗户斜照进来，窗格的影子落在架子的背板和层板上，光里飘着一点浮尘。物理那束白光就是这窗光。
-// 屏幕上还有：继续上次 / 接着学（两张便签）、搜一节课或一张活页、活页总览。
+// 屏幕上还有：继续上次 / 接着学（两张便签）、搜一节课或一张活页。
 import { feedbackButton, githubButton } from '../ui/community.js';
 import * as THREE from 'three';
 import { getBook, bookList, bookHref, getManifest, fileUrl, OFFLINE } from '../content/index.js';
@@ -36,23 +38,19 @@ import nightUrl from '../lessons/data/earth_night.jpg';
 const BOOK_H = 0.6;                // 书立放着的高；书里那本书高 2（Book.js），拿到书桌中间时放大过去
 const LEAF_T = 0.0017;             // 书里每张纸的厚度（同 Book.js）：按页数有厚有薄
 // ---- 书架（立在书桌靠里那一头；书桌中间 z = 0 还是拿书下来摊开读的地方） ----
-const SHELF = { w: 6.6, h: 2.96, backZ: -2.62, depth: 0.52, t: 0.03 };   // 宽、高、背板（后面）、进深、板厚
+const SHELF = { w: 6.6, h: 2.36, backZ: -2.62, depth: 0.52, t: 0.03 };   // 宽、高、背板（后面）、进深、板厚
 const MOUTH = SHELF.backZ + SHELF.depth;        // 格口（书脊、标签牌都朝着这一面）
 const BOOK_Z = -0.06;                          // 站着的书：书脊都对齐在格口里这条线上（像真书架）；格子深度不够放的书才往前挪（见 u.shelf.z）
-const LEAF_H = 0.3, LEAF_W = LEAF_H * 0.72;    // 实验格里的一本活页小书：站着的高和页宽（比课本矮小一截，一格里前后两排踏步摆）
-const LEAF_STEP = 0.3;                         // 后排小书垫的那级木台阶的高：后排书头高出前排一截，13° 俯角也看得见两排
-const EXP_COLORS = { 实验: '#E8833A', 探究: '#2f7bb5', 观察: '#6a58b0', 测量: '#2f8f7a', 活动: '#a5852f', 其他: '#8a7a5a' };          // 实验格标签牌顶条、小书书脊色带和图标的色：一眼扫得出是哪一类（实验橙是规范定的类型功能色）
+const EXP_COLORS = { 实验: '#E8833A', 探究: '#2f7bb5', 观察: '#6a58b0', 测量: '#2f8f7a', 活动: '#a5852f', 其他: '#8a7a5a' };          // 活页的类型色（顶部活页视图的类型胶囊、占位卡的小签都用它）：一眼扫得出是哪一类（实验橙是规范定的类型功能色）
 // ---- 《书架卡片样式规范》的文字 / 纸色 token：全架的标签牌、卡片都用这几个，不再零碎配色 ----
 const INK = { text: '#2B2622', sub: '#6E6359', faint: '#A99E93', border: '#E7DDD0', paper: '#FBF7F0' };          // 主标题、副信息、占位提示（即将上架）、描边、米白纸底
 const soften = (hex, k = 0.85) => { const n = parseInt(hex.slice(1), 16), f = (v) => Math.round(v + (255 - v) * k); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };          // 学科 / 类型色的浅色（soft）：类型标签胶囊的底
 const pillPath = (g, x, y, w, h) => { const r = h / 2; g.beginPath(); g.arc(x + r, y + r, r, Math.PI / 2, Math.PI * 1.5); g.lineTo(x + w - r, y); g.arc(x + w - r, y + r, r, -Math.PI / 2, Math.PI / 2); g.closePath(); };          // 胶囊（iOS 15 的 canvas 没有 roundRect，自己画）
-// ---- 学段三排（每排一学段，排里按学科动态分格）+ 底下一长条实验区 ----
+// ---- 学段三排（每排一学段，排里按学科动态分格）----
 const LEVELS = ['高中', '初中', '小学'];          // 从上到下
-const ROW_HS = { y: 2.2, h: 0.69 }, ROW_CZ = { y: 1.47, h: 0.69 }, ROW_XX = { y: 0.75, h: 0.69 };    // 高中、初中、小学排；格子的高 = 书（0.6）+ 牌
-const ROW_C = { y: 0.04, h: 0.68 };                  // 实验区：一长排，高和学段排一样（八小格，每格一类活页小书）
+const ROW_HS = { y: 1.6, h: 0.69 }, ROW_CZ = { y: 0.88, h: 0.69 }, ROW_XX = { y: 0.16, h: 0.69 };    // 高中、初中、小学排；格子的高 = 书（0.6）+ 牌；底座脚 0.16
 const CELL_X0 = -(SHELF.w / 2) + 0.36, CELL_X1 = SHELF.w / 2 - 0.12;    // 学段排的内容区：左边让 0.36 给学段牌
 const TAG_X = CELL_X0 - 0.16;                    // 学段牌立的位置（排左端格口）
-const EXP_N = 8, EXP_CW = SHELF.w / EXP_N;       // 实验区八小格正好铺满整条（每格 0.825：标签牌 + 两排小书）
 // 书立起来的朝向：躺放时封面在 +y、书脊在 -x 面（书头朝 -z）；转成书脊朝观众（+z）、书头朝上（+y）、封面朝右（+x）
 const Q_STAND = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, -Math.PI / 2, 'XYZ'));
 const Q_SPINE = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, Math.PI / 2, 'ZYX'));    // 书脊那条小平面：贴在躺放盒子的 -x 面外侧
@@ -94,7 +92,7 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   const named = ['物理', '化学', '生物', '数学', '地理'];          // 排位顺序；别的科接着排
   const order = (list) => named.map((n) => list.find((s) => s.name === n)).filter(Boolean).concat(list.filter((s) => !named.includes(s.name)));
 
-  // ---- 格子：高中、初中、小学各一排（排左端立学段牌），最下面实验区（先立好家具，卡片下一步放） ----
+  // ---- 格子：高中、初中、小学各一排（排左端立学段牌；先立好家具，卡片下一步放） ----
   const cells = [];
   for (const lv of LEVELS) {
     const row = lv === '高中' ? ROW_HS : lv === '初中' ? ROW_CZ : ROW_XX;
@@ -111,15 +109,13 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
       cells.push(c);
     });
   }
-  const expCells = [];          // 实验区一长排八小格（整高，和学段排一样高；这一步先建格子，小书下一步放）
-  for (let col = 0; col < EXP_N; col++) expCells.push({ kind: 'exp', col, row: 0, y0: ROW_C.y, y1: ROW_C.y + ROW_C.h, cx: -SHELF.w / 2 + EXP_CW * (col + 0.5), x0: -SHELF.w / 2 + EXP_CW * col, x1: -SHELF.w / 2 + EXP_CW * (col + 1) });
   const tallDesk = () => viewport.width / viewport.height < 0.75;
   let tall = tallDesk();          // 手机竖着拿：镜头抬高一点往下看书架
 
   const group = new THREE.Group();
   stage.scene.add(group);
-  shelfFurniture(group, cells, expCells);          // 架子：背板、两侧板、层板、隔板（程序画的木纹；层板隔板按格子来）
-  const mood = windowLight(stage, new THREE.Vector3(0, 1.2, MOUTH - 0.35));
+  shelfFurniture(group, cells);          // 架子：背板、两侧板、层板、隔板（程序画的木纹；层板隔板按格子来）
+  const mood = windowLight(stage, new THREE.Vector3(0, 1.0, MOUTH - 0.35));
   let moodK = 1, moodT = 1, moodRate = 1;          // 1：窗光（首页）… 0：书里白天的光
   document.body.classList.add('mood');
 
@@ -194,52 +190,13 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   }
   // ---- 每格格口一块看不见的“门板”：书和书之间的空处、牌子上面的空处也算指到、点到这一格（不然初中高中两组书中间那一块点不动） ----
   const doorMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
-  for (const c of [...cells, ...expCells]) {
+  for (const c of cells) {
     const door = new THREE.Mesh(new THREE.PlaneGeometry(c.x1 - c.x0, c.y1 - c.y0), doorMat);
     door.position.set(c.cx, (c.y0 + c.y1) / 2, MOUTH - 0.002);
     door.userData.door = true;
     group.add(door);
     c.door = door;
   }
-
-  // ---- 实验区：一张活页一本站着的小书（书脊朝外，和上面的课本一个样式，小一号）；点小书直接翻开书里那一张（#live= 深链）----
-  //   按课本栏目标记（stampText）分格：实验×2 探究×2 观察 测量 活动 其他；还没写标记的先进"其他"，以后写了就归位。
-  const MINOR = ['活动', '实验活动', '演示', '推理', '估测', '验证', '比较', '制作', '调试', '阅读', '剖面'];
-  const buckets = { 实验: [], 探究: [], 观察: [], 测量: [], 活动: [], 其他: [] };
-  for (const b of books) for (const [id, L] of Object.entries(getBook(b.id).lessons)) {
-    const s = L.stamp;
-    buckets[!s ? '其他' : s === '实验' || s === '实验活动' ? '实验' : s === '探究' ? '探究' : s === '观察' ? '观察' : s === '测量' ? '测量' : MINOR.includes(s) ? '活动' : '其他'].push({ id, title: L.title, fig: L.fig, b });
-  }
-  for (const n of ['实验', '探究']) { const h = Math.ceil(buckets[n].length / 2); buckets[n + '①'] = buckets[n].slice(0, h); buckets[n + '②'] = buckets[n].slice(h); }          // 这两类最多：各拆两格
-  const DRAWERS = ['实验①', '实验②', '探究①', '探究②', '观察', '测量', '活动', '其他'];          // expCells 的顺序：从左到右，大的类型在前
-  const cardItems = [];
-  expCells.forEach((c, i) => {
-    const list = buckets[DRAWERS[i]];
-    c.stampName = DRAWERS[i].replace(/[①②]/, '');
-    c.n = list.length;
-    c.card = expLabel(c.stampName, list.length);
-    c.card.userData.exp = c;          // 全景悬停时浮出的纸条也用它（slipOf 认这个）
-    c.card.position.set(c.cx, c.y0, MOUTH - 0.042);          // 标签牌立在格口正中，和科目格一个样
-    group.add(c.card);
-    const per = Math.ceil(list.length / (list.length > 23 ? 2 : 1));          // 一排放得下就一排（小书最宽 0.06）；放不下前后两排踏步
-    const pitch = Math.min(0.062, (c.x1 - c.x0 - 0.1) / per);          // 一本的位宽（书厚 + 缝）
-    const T = Math.max(0.02, pitch - 0.007);
-    if (list.length > per) {          // 后排垫一级木台阶：书头高出前排一截，13° 俯角也看得见两排（像展示架）
-      const stp = new THREE.Mesh(new THREE.BoxGeometry(c.x1 - c.x0 - 0.05, LEAF_STEP, LEAF_W + 0.03), woodMat(0xe4d6bf));
-      stp.position.set(c.cx, c.y0 + LEAF_STEP / 2, SHELF.backZ + SHELF.t + 0.01 + (LEAF_W + 0.03) / 2);
-      stp.castShadow = stp.receiveShadow = true; group.add(stp);
-    }
-    list.forEach((L, k) => {
-      const r = Math.floor(k / per), j = k - r * per, n = Math.min(per, list.length - r * per);          // 后排短半截：照旧居中
-      const g = leafBook(L, T, c.stampName);
-      const y = c.y0 + r * LEAF_STEP + LEAF_H / 2;
-      const z = r ? SHELF.backZ + SHELF.t + 0.01 + LEAF_W / 2 : Math.max(MOUTH + BOOK_Z - LEAF_W / 2, SHELF.backZ + SHELF.t + 0.01 + LEAF_W / 2);          // 前排书脊对齐格口那条线；后排贴着背板
-      g.position.set(c.cx - (n * pitch) / 2 + j * pitch + pitch / 2 + (hash(k, c.cx) - 0.5) * 0.004, y, z);
-      g.quaternion.copy(new THREE.Quaternion().setFromAxisAngle(Y, (hash(k, c.cx + 7) - 0.5) * 0.05).multiply(Q_STAND));          // 站着、书脊朝外，微微歪那一点和书一个样
-      Object.assign(g.userData, { cell: c, y });
-      group.add(g); cardItems.push(g);
-    });
-  });
 
   // 地理的格（初中、高中各一个）：进世界时球从点的那格起飞（记在 sessionStorage）；从世界回来落回那格，没记就落第一个
   let geoLevel = null; try { geoLevel = sessionStorage.getItem('livebook.geoLevel'); } catch { /* 隐私模式 */ }
@@ -309,8 +266,11 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   const ui = h('div', { id: 'home' },
     h('header', { class: 'home-top' },
       h('div', { class: 'home-brand' }, h('b', {}, '神奇书架'), h('span', {}, '活页课本')),
-      h('div', { class: 'home-find' }, searchBox(books, manifests),          // 找内容的放一起：搜索框，下面是活页总览
-        h('button', { class: 'home-link home-overview', onclick: () => openOverview(books, manifests, subjects, pagesOk) }, '⊞ 活页总览'))),
+      h('div', { class: 'home-find' }, searchBox(books, manifests),          // 找内容的放一起：搜索框，下面是三个视图页签
+        h('div', { class: 'home-views' },
+          h('button', { class: 'home-link', 'data-view': 'shelf', onclick: () => closeSheet() }, '书架'),
+          h('button', { class: 'home-link', 'data-view': 'leaves', onclick: () => openLeaves(books, manifests, subjects, pagesOk) }, '活页'),
+          h('button', { class: 'home-link', 'data-view': 'knows', onclick: () => openKnows(books, manifests, subjects) }, '知识点')))),
     h('section', { class: 'home-notes' },
       last ? h('a', { class: 'note-card', href: bookHref(last.book) + (last.lesson ? `#live=${last.lesson}` : `#p=${last.page || 0}`) }, h('small', {}, '继续上次'), h('b', {}, last.title), h('span', {}, last.where)) : null,
       next ? h('a', { class: 'note-card next', href: next.href }, h('small', {}, last ? '接着学' : '从这里开始'), h('b', {}, next.title), h('span', {}, next.where)) : null),
@@ -322,10 +282,11 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
       !OFFLINE && (FEATURES.offline || import.meta.env.DEV) ? offlineButton({ link: true }) : null,          // 开关在 src/features.js；离线版里不用再下载
       OFFLINE ? h('a', { class: 'home-link', href: 'https://livebook.derekfuture.club/', target: '_blank', rel: 'noopener' }, '联网后可回网站下载新版') : null));
   document.body.append(ui);
+  setTabs(null);          // 页签初亮：没有纸面开着的默认是“书架”
   document.querySelector('#loader')?.classList.add('done');
 
   // ---- 机位：把要看的东西（几个点）放进屏幕上空出来的那块（上面是标题和搜索框，右边是便签，下面是按钮），尽量大 ----
-  let open = null, leaving = null, hoverSc = null, hoverB = null, hoverT = null, other = null, hoverC = null, hoverE = null, preview = null;
+  let open = null, leaving = null, hoverSc = null, hoverB = null, hoverT = null, other = null, preview = null;
   const frame = (pts, el, { bottom = 76, minDist = 0, center = false } = {}) => {          // 下面只剩左下角一行小字：给桌上的几科多留点地方
     const ph = viewport.width <= 760, top = ui.querySelector('.home-top')?.getBoundingClientRect();
     const rect = { l: ph ? 8 : 56, r: viewport.width - (ph ? 8 : 56), t: ph && top ? top.bottom + 14 : 150, b: viewport.height - bottom };          // 手机：左右几乎贴边、从标题栏下面开始，桌上的几摞书尽量大、好点
@@ -362,7 +323,7 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   };
   const homeShot = (instant = false) => {
     stage.cameraOffsetX = 0;
-    stage.shot({ ...frame(boxPts(-SHELF.w / 2, SHELF.w / 2, 0, SHELF.h), THREE.MathUtils.degToRad(tall ? 45 : 16), { bottom: tall ? 76 : 112, minDist: 6.5 }), instant, minEl: 0.05 });          // 底部多留一截：宽矮窗口里下排抽屉离左下角那行链接太近（反馈截图实测只有 38px），页脚得喘口气；竖屏那一行会藏短，照旧
+    stage.shot({ ...frame(boxPts(-SHELF.w / 2, SHELF.w / 2, 0, SHELF.h), THREE.MathUtils.degToRad(tall ? 45 : 16), { bottom: tall ? 76 : 112, minDist: 5.5 }), instant, minEl: 0.05 });          // 底部多留一截给页脚那行链接喘口气（反馈截图实测宽矮窗口里只剩 38px）；实验排挪走后架子矮了，minDist 跟着放低、书更大
   };
   const cellShot = (c, instant = false) => {
     stage.cameraOffsetX = 0;
@@ -386,11 +347,8 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
     let t = slips.get(g);
     if (!t) {
       const u = g.userData;
-      if (u.exp) t = tag(`<b>${u.exp.stampName}</b><small>${u.exp.n} 张活页 · 点一下看</small>`, 'desk-slip');          // 全景指着实验格：标签牌远看小，纸条替它说这一格是什么
-      else if (u.lesson) t = tag(`<b>${u.lesson.title}</b><small>${u.b.subject} ${u.b.vol} · ${u.lesson.fig || ''}</small>`, 'desk-slip', () => openLesson(u.lesson));          // 实验格里的小书：纸条写着哪一张，点它翻开书里那一张
-      else t = tag(slipText(u, false), 'desk-slip', () => openBook(u.id));
+      t = tag(slipText(u, false), 'desk-slip', () => openBook(u.id));
       t.anchor(-50, -100).show(false);
-      if (u.exp) t.noPointer();          // 纸条浮在抽屉口正中：别接指针（不然盖住光标，canvas 一收到 pointerleave 悬停就灭了）；整个抽屉口本来就点得开
       slips.set(g, t);
     }
     return t;
@@ -419,7 +377,7 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
 
   // ---- 推近一格、退回全景、拿一本书 ----
   function openCell(c) {
-    if ((!c?.subject && c?.kind !== 'exp' && c?.kind !== 'soon') || open === c || leaving) return;          // 小学那排没书也放进来：推近了看“即将上架”的牌
+    if ((!c?.subject && c?.kind !== 'soon') || open === c || leaving) return;          // 小学那排没书也放进来：推近了看“即将上架”的牌
     if (open) closeCell(true);
     open = c; backBtn.hidden = false;
     for (const g of items) if (g.userData.cell === c) g.userData.midCover();          // 推近了：飞下来的路上会看到封面，给这一格贴上中等的封面
@@ -428,7 +386,7 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   function closeCell(quick = false) {
     const c = open; if (!c) return;
     unpreview(true);          // 手里有书在预览：先塞回去（镜头一会儿自己会动，不用先退回格特写）
-    open = null; backBtn.hidden = true; hoverB = null; hoverC = null;
+    open = null; backBtn.hidden = true; hoverB = null;
     for (const t of slips.values()) t.show(false);
     if (!quick) { homeShot(); mood.focus(null); }
   }
@@ -447,7 +405,6 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
     move(g, deskPose(g), 'todesk'); moodT = 0; moodRate = 1 / 0.8;          // 书飞过去的这一秒里，光回到书里白天的样子
     setTimeout(() => deskShot(g.userData), 160);
   }
-  const openLesson = (L) => { if (leaving) return; location.href = `${bookHref(L.b.id)}#live=${L.id}`; };          // 实验卡：直接翻到书里那一张活页
   // 地理：地球仪的球从架子上飞起来、越来越大，飞到地理世界一打开时地球在屏幕上的位置和大小（earthCircle），这一帧盖着换页面——两个球叠在一起
   function goWorld(cell, focus) {
     const s = cell?.subject;
@@ -503,12 +460,10 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   // 拾取：点书脊、书、标签牌、那件东西，都属于它那一格；书脊那一条小面在盒子的前面，先被点着——也归这本书
   const under = (o, root) => { for (let p = o; p; p = p.parent) if (p === root) return true; return false; };
   const owners = new Map();
-  for (const cell of [...cells, ...expCells]) {
+  for (const cell of cells) {
     for (const part of [cell.card, ...(cell.pile || []), cell.thing?.userData.body || cell.thing]) part?.traverse(mesh => { if (mesh.isMesh) owners.set(mesh, cell); });
   }
-  for (const cell of [...cells, ...expCells]) owners.set(cell.door, cell);          // 门板：整格的口都归这一格
-  const cardOwner = new Map();          // 实验格里的小书：点到书身认出是哪一本
-  for (const cg of cardItems) cg.traverse((m) => { if (m.isMesh) { cardOwner.set(m, cg); owners.set(m, cg.userData.cell); } });
+  for (const cell of cells) owners.set(cell.door, cell);          // 门板：整格的口都归这一格
   for (const book of items) book.traverse((mesh) => { if (mesh.isMesh) owners.set(mesh, book.userData.cell); });
   const surfaces = [...owners.keys()];
   const globeMeshes = new Set();          // 地理的地球仪（初中、高中两格各一个）：点它不是推近格子，是进地理世界
@@ -526,30 +481,23 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
     const hit = ray.intersectObjects(inCell, true)[0];
     return hit ? inCell.find((g) => under(hit.object, g)) : null;
   };
-  const pickCard = () => {
-    const inCell = cardItems.filter((cg) => cg.userData.cell === open);
-    const hit = ray.intersectObjects(inCell, true)[0];
-    return hit ? cardOwner.get(hit.object) : null;
-  };
   const canvas = document.getElementById('c'), ac = new AbortController(), on = { signal: ac.signal };
   canvas.addEventListener('pointermove', (e) => {
     if (leaving || landing) return;
     aim(e);
     if (open) {
       hoverB = pickBook(); hoverSc = null;
-      hoverC = open.kind === 'exp' ? pickCard() : null;          // 实验格推近了：指着哪本小书
-      const { cell, obj } = hoverB || hoverC ? {} : hitCell();          // 书后面的牌、那件东西也拦得住射线
+      const { cell, obj } = hoverB ? {} : hitCell();          // 书后面的牌、那件东西也拦得住射线
       other = cell && cell !== open ? cell : null;
       hoverT = cell === open && cell.thing && under(obj, cell.thing) ? cell : null;          // 推近了指着那件东西：它也活过来
     } else {
-      hoverB = null; other = null; hoverT = null; hoverC = null;
+      hoverB = null; other = null; hoverT = null;
       const cell = pickCell();
       hoverSc = cell?.subject || cell?.kind === 'soon' ? cell : null;          // 全景指着哪一格（悬停亮牌、东西活过来都按格来：一科两格；小学占位格也亮，提示点得动）
-      hoverE = cell?.kind === 'exp' ? cell : null;          // 全景指着实验格：标签牌亮起来
     }
-    canvas.style.cursor = hoverB || hoverSc || hoverT || other || hoverC || hoverE ? 'pointer' : '';
+    canvas.style.cursor = hoverB || hoverSc || hoverT || other ? 'pointer' : '';
   }, on);
-  canvas.addEventListener('pointerleave', () => { hoverSc = hoverB = hoverT = hoverC = hoverE = null; }, on);
+  canvas.addEventListener('pointerleave', () => { hoverSc = hoverB = hoverT = null; }, on);
   canvas.addEventListener('click', (e) => {
     if (leaving || landing) return;
     aim(e);
@@ -558,7 +506,6 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
     if (s?.name === '地理' && globeMeshes.has(obj)) return goWorld(cell);          // 点哪个格的地球仪，球就从那个格飞起来
     if (open) {
       if (cell === open && (under(obj, open.card) || (open.thing && under(obj, open.thing)))) return unpreview();          // 点牌或那件东西：不动（手里有书在预览就先塞回去）
-      if (open.kind === 'exp' && cardOwner.get(obj)?.userData.cell === open) return openLesson(cardOwner.get(obj).userData.lesson);          // 实验格推近了，点这本小书：翻开书里那一张（要在“点这一格的书”之前判——实验格也是一格，落到那分支会被空书架吞掉）
       if (cell === open && !obj?.userData.door) {          // 点这一格的书：先抽出来翻面看封面（门板不算——那是格子的空处）
         const g = pickBook();
         if (g) {
@@ -569,11 +516,11 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
         }
         return unpreview();          // 点书缝里的空处：塞回去（没拿书就不动）
       }
-      return cell && cell !== open ? openCell(cell) : closeCell();          // 点别的格（别的科、实验小格）：切过去；点这一格的空处或架子木头：回全景
+      return cell && cell !== open ? openCell(cell) : closeCell();          // 点别的格（别的科）：切过去；点这一格的空处或架子木头：回全景
     }
-    if (s || cell?.kind === 'exp' || cell?.kind === 'soon') openCell(cell);
+    if (s || cell?.kind === 'soon') openCell(cell);
   }, on);
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && open && !leaving && !document.getElementById('overview')) closeCell(); }, on);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && open && !leaving && !document.querySelector('.home-sheet')) closeCell(); }, on);
 
   // ---- 从书里回来（点了“‹ 书架”）：那本书先在书桌中间，揭开盖着的截图以后回到摊开的那一排里 ----
   let backFrom = null;
@@ -628,12 +575,6 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
       if (leaving?.world && leaving.cell === c) continue;          // 飞去地理世界的那一个：下面单独转（不重复转两次）
       c.thing?.userData.tick(dt, c.hot, time);
     }
-    for (const c of expCells) {          // 实验格的标签牌：全景指着哪格，哪张牌亮起来（同科目牌），牌上浮出纸条替它报名字
-      const want = leaving ? 0 : !open && hoverE === c ? 1 : 0;
-      c.hot = (c.hot || 0) + (want - (c.hot || 0)) * Math.min(1, dt * 7);
-      c.card.userData.face.material.emissiveIntensity = 0.16 + c.hot * 0.12;
-      slipOf(c.card).at(c.cx, c.y0 + 0.13, MOUTH - 0.042).show(c.hot > 0.4 && !leaving && !landing);
-    }
     for (const g of items) {
       const u = g.userData;
       if (u.mode === 'cell') {
@@ -657,12 +598,6 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
           u.mode = 'cell';          // back / shelve：回到架上自己那格，立好
         }
       }
-    }
-    for (const cg of cardItems) {          // 实验格里的小书：指着哪本，哪本从架子上轻轻抽出来一点、书头上浮出小纸条（底边贴着书头）
-      const u = cg.userData;
-      u.hv += ((hoverC === cg ? 1 : 0) - u.hv) * Math.min(1, dt * 9);
-      cg.position.y = u.y + u.hv * 0.045;
-      slipOf(cg).at(cg.position.x, u.y + LEAF_H / 2 + u.hv * 0.045 + 0.02, cg.position.z).show(u.hv > 0.35 && !leaving && !landing);
     }
     if (landing) {          // 从地理世界回来：球落回铜圈，夜色退去，窗光回来
       const Lg = landing; Lg.t += dt;
@@ -695,7 +630,7 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   };
   stage.updaters.add(tick);
   stage.start();
-  window.__home = { stage, items, cards: cardItems, subjects, cells: [...cells, ...expCells], openBook, openCell, closeCell, goWorld, hit: (x, y) => { aim({ clientX: x, clientY: y }); const { cell, obj } = hitCell(); return { cell: cell ? (cell.subject?.name || cell.stampName || cell.kind) : null, ci: cell ? [...cells, ...expCells].indexOf(cell) : -1, door: !!obj?.userData.door }; } };          // 给测试、录屏脚本用（同书里的 window.__lb）；hit：屏幕上这一点拾取到了哪一格（ci：格在 cells 里的序号，探针按格身份比，不看名字——初中高中两排同名科目）
+  window.__home = { stage, items, subjects, cells, openBook, openCell, closeCell, goWorld, hit: (x, y) => { aim({ clientX: x, clientY: y }); const { cell, obj } = hitCell(); return { cell: cell ? (cell.subject?.name || cell.kind) : null, ci: cell ? cells.indexOf(cell) : -1, door: !!obj?.userData.door }; } };          // 给测试、录屏脚本用（同书里的 window.__lb）；hit：屏幕上这一点拾取到了哪一格（ci：格在 cells 里的序号，探针按格身份比，不看名字——初中高中两排同名科目）
 }
 
 /**
@@ -847,8 +782,8 @@ function woodTexture() {
 }
 function woodMat(tint = 0xffffff) { return new THREE.MeshLambertMaterial({ map: woodTexture(), color: tint }); }
 
-/** 架子：背板、两侧板、层板（底座、每个学段排的底、顶）、列隔板（学段排里格与格之间，按格子动态摆；实验区四列三道＋两小排之间一道薄板） */
-function shelfFurniture(group, cells, expCells) {
+/** 架子：背板、两侧板、层板（底座、每个学段排的底、顶）、列隔板（学段排里格与格之间，按格子动态摆） */
+function shelfFurniture(group, cells) {
   const mid = SHELF.backZ + SHELF.depth / 2;
   const board = (w, h, d, x, y, z, tint) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), woodMat(tint));
@@ -857,8 +792,8 @@ function shelfFurniture(group, cells, expCells) {
   board(SHELF.w, SHELF.h, SHELF.t, 0, SHELF.h / 2, SHELF.backZ - SHELF.t / 2);                 // 背板
   board(SHELF.t, SHELF.h, SHELF.depth + SHELF.t, -(SHELF.w + SHELF.t) / 2, SHELF.h / 2, mid);
   board(SHELF.t, SHELF.h, SHELF.depth + SHELF.t, (SHELF.w + SHELF.t) / 2, SHELF.h / 2, mid);   // 两侧板
-  board(SHELF.w, ROW_C.y, SHELF.depth, 0, ROW_C.y / 2, mid, 0xe8dcc8);                          // 底座（浅一点，脚）
-  for (const row of [ROW_XX, ROW_CZ, ROW_HS]) board(SHELF.w, 0.03, SHELF.depth, 0, row.y - 0.015, mid);          // 学段排的底板（最底下那排的底 = 实验区的顶）
+  board(SHELF.w, ROW_XX.y, SHELF.depth, 0, ROW_XX.y / 2, mid, 0xe8dcc8);                          // 底座（浅一点，脚）：最底下一排的书就站在它上面
+  for (const row of [ROW_XX, ROW_CZ, ROW_HS]) board(SHELF.w, 0.03, SHELF.depth, 0, row.y - 0.015, mid);          // 每个学段排的底板
   const capH = SHELF.h - (ROW_HS.y + ROW_HS.h);
   board(SHELF.w, capH, SHELF.depth, 0, ROW_HS.y + ROW_HS.h + capH / 2, mid);                      // 顶
   for (const lv of LEVELS) {          // 学段排里的列隔板：格与格之间一道，跟着格子走（加一门学科就多一道）
@@ -866,7 +801,6 @@ function shelfFurniture(group, cells, expCells) {
     const row = lv === '高中' ? ROW_HS : lv === '初中' ? ROW_CZ : ROW_XX;
     for (const c of rowCells.slice(0, -1)) board(0.024, row.h + 0.03, 0.44, c.x1, row.y + row.h / 2, mid);
   }
-  for (const c of expCells.slice(0, -1)) board(0.02, ROW_C.h, 0.44, c.x1, ROW_C.y + ROW_C.h / 2, mid);          // 实验区八小格之间的列隔板：跟着格界走
 }
 
 /** 学段牌：排左端立着的一块竖排铜边木牌（高中 / 初中 / 小学），像图书馆架子上的分区牌 */
@@ -892,7 +826,7 @@ function levelPlate(lv) {
   return plate;
 }
 
-/** 实验类型的墨线小图（烧瓶、放大镜、眼睛、尺子、齿轮、书签）：抽屉的标签牌和里面的活页卡都用它——图标 + 文案，一眼认出这一类 */
+/** 实验类型的墨线小图（烧瓶、放大镜、眼睛、尺子、齿轮、书签）：小学占位卡下沿的类型小签用它——图标 + 文案，一眼认出这一类 */
 function typeIcon(g, name, cx, cy, s, color) {
   const col = color || EXP_COLORS[name] || '#8a7a5a';
   g.save();
@@ -952,65 +886,6 @@ function soonCard() {
   face.position.set(0, CH / 2, 0);
   card.add(face);
   return card;
-}
-
-/** 实验抽屉的标签牌：左边类型墨线小图，右边这一类（实验、探究……）和几张 */
-function expLabel(name, count) {
-  const CW = 0.44, CH = 0.11, TILT = 22 * D2R;
-  const W = 704, H = Math.round((W * CH) / CW), c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d');
-  g.fillStyle = INK.paper; g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 200; i++) { g.strokeStyle = `rgba(150,130,100,${Math.random() * 0.05})`; g.lineWidth = 1 + Math.random(); const x = Math.random() * W, y = Math.random() * H, a = Math.random() * Math.PI; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 10, y + Math.sin(a) * 10); g.stroke(); }
-  g.fillStyle = EXP_COLORS[name] || '#8a7a5a'; g.fillRect(0, 0, W, 10);
-  typeIcon(g, name, 92, H * 0.58, 76);
-  g.textAlign = 'left'; g.textBaseline = 'alphabetic';
-  g.fillStyle = INK.text; g.font = '700 76px "Kaiti SC", "STKaiti", "KaiTi", serif'; g.fillText(name, 158, H * 0.54);
-  g.fillStyle = INK.sub; g.font = '34px "Songti SC", "STSong", serif'; g.fillText(`${count} 张 · 点一下看`, 160, H * 0.86);
-  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 16;
-  const card = new THREE.Group();
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), new THREE.MeshLambertMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.16 }));
-  face.rotation.x = -TILT; face.position.set(0, (CH / 2) * Math.cos(TILT), (CH / 2) * Math.sin(TILT));
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), new THREE.MeshLambertMaterial({ color: 0xf3eee2 }));
-  back.rotation.set(TILT, Math.PI, 0); back.position.set(0, (CH / 2) * Math.cos(TILT), -(CH / 2) * Math.sin(TILT));
-  for (const m of [face, back]) { m.castShadow = m.receiveShadow = true; card.add(m); }
-  card.userData.face = face;
-  return card;
-}
-
-/** 实验格里的一本活页小书：站着、书脊朝外，同书架上的课本一个样式（小一号）；点它翻开书里那一张 */
-function leafBook(L, T, stamp) {
-  const b = L.b;
-  const pages = new THREE.MeshLambertMaterial({ color: 0xf1ebde });
-  const side = new THREE.MeshLambertMaterial({ color: b.side });
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(LEAF_W, T, LEAF_H), [pages, side, side, side, pages, pages]);
-  mesh.castShadow = mesh.receiveShadow = true;
-  const tex = new THREE.CanvasTexture(leafSpineTexture(L, T, stamp)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-  const spine = new THREE.Mesh(new THREE.PlaneGeometry(T, LEAF_H), new THREE.MeshLambertMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.14 }));
-  spine.quaternion.copy(Q_SPINE); spine.position.set(-LEAF_W / 2 - 0.0008, 0, 0);
-  const g = new THREE.Group(); g.add(mesh, spine);
-  g.userData = { lesson: L, b, hv: 0 };
-  return g;
-}
-
-/** 活页小书的书脊：这科的颜色打底（和课本一个底色系）、顶上一道这一类的色带（和格口标签牌一个色）；竖排楷体活页标题，下端留出让标签牌挡的那一截写册名 */
-function leafSpineTexture(L, T, stamp) {
-  const b = L.b, Hpx = 1024, Wpx = Math.max(44, Math.round((Hpx * T) / LEAF_H));
-  const c = document.createElement('canvas'); c.width = Wpx; c.height = Hpx;
-  const g = c.getContext('2d');
-  g.fillStyle = '#' + b.side.toString(16).padStart(6, '0'); g.fillRect(0, 0, Wpx, Hpx);
-  g.fillStyle = EXP_COLORS[stamp] || '#8a7a5a'; g.fillRect(0, 14, Wpx, 52);          // 顶上类型色带：一整格都是这一类，书脊上也认得出
-  g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(0, 0, Wpx, 14); g.fillRect(0, Hpx - 14, Wpx, 14);          // 上下两道装订的深色
-  g.fillStyle = 'rgba(255,255,255,0.2)'; g.fillRect(0, 14, Math.max(2, Math.round(Wpx * 0.07)), Hpx - 28);          // 左侧高光竖条：小书也立得起来
-  g.fillStyle = 'rgba(0,0,0,0.16)'; g.fillRect(Wpx - Math.max(2, Math.round(Wpx * 0.06)), 14, Math.max(2, Math.round(Wpx * 0.06)), Hpx - 28);
-  const col = new THREE.Color(b.side), lum = 0.299 * col.r + 0.587 * col.g + 0.114 * col.b;
-  g.fillStyle = lum > 0.55 ? INK.text : '#f4efe2';          // 底色深浅挑字的颜色
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  const put = (str, y0, size, bold) => { g.font = `${bold ? '700 ' : ''}${size}px "Kaiti SC", "STKaiti", "KaiTi", serif`; let y = y0; for (const ch of str) { if (ch === ' ') { y += size * 0.4; continue; } g.fillText(ch, Wpx / 2, y); y += size * 1.16; } return y; };
-  const bottom = Hpx - 250;          // 下端那一截标签牌挡得住：写了册名也不亏（这科的颜色已经替它报过名了）
-  const size = Math.max(36, Math.min(Wpx - 12, 84, Math.floor((bottom - 96) / Math.max(1, L.title.length) / 1.16)));          // 标题长短不齐：字号缩到刚好装下，实在放不下才截断
-  const y = put(L.title.slice(0, Math.floor((bottom - 96) / (size * 1.16))), 96, size, true);
-  put(b.vol, y + 30, Math.max(26, Math.round(Wpx * 0.34)), false);          // 册名垫在书脊下端
-  return c;
 }
 
 /** 书脊的字：楷体书名（大）＋小字册名，一个字一行竖着排；底是这本书侧面的颜色，上下两道装订的深色 */
@@ -1322,49 +1197,128 @@ function searchBox(books, manifests) {
   return h('div', { class: 'home-search' }, input, list);
 }
 
-/** 活页总览：按科目、按书、按章节排的活页卡片，缩略图截取课本上的原图 */
-function openOverview(books, manifests, subjects, pagesOk) {
+// ---- 两个纸面视图（活页、知识点）共用的壳：同一时刻只开一个，× 或 Escape 合上，页签跟着亮灭 ----
+let shutSheet = null;          // 现在开着的纸面怎么合上（×、Escape、点“书架”页签都走它）
+const setTabs = (on) => document.querySelectorAll('.home-views button').forEach((b) => b.classList.toggle('on', b.dataset.view === (on || 'shelf')));
+function closeSheet() { shutSheet?.(); }
+function openSheet(kind, title, head, body) {
+  shutSheet?.();          // 开新的先把旧的合上（旧的 Escape 监听也跟着卸掉）
+  const sheet = h('div', { class: 'home-sheet' },
+    h('div', { class: 'ov-paper' },
+      h('div', { class: 'ov-head' }, h('h2', {}, title), head, h('button', { class: 'ov-close' }, '合上 ×')),
+      body));
+  const esc = (e) => { if (e.key === 'Escape') close(); };
+  const close = () => { sheet.remove(); removeEventListener('keydown', esc); shutSheet = null; setTabs(null); };
+  sheet.querySelector('.ov-close').onclick = close;
+  addEventListener('keydown', esc);
+  document.body.append(sheet);
+  setTabs(kind);
+  return close;
+}
+
+/** 活页视图：全部活页一面卡片墙——类型页签（实验/探究/观察/测量/活动/其他）筛着看，按科目、册分组；点卡进书翻到那一张（#live 深链） */
+function openLeaves(books, manifests, subjects, pagesOk) {
+  const all = [];          // 每张活页一条：归好类型，带上自己的书、页、缩略图的取景
+  for (const b of books) {
+    const c = getBook(b.id), seen = new Set();
+    for (const s of c.spots) {
+      if (seen.has(s.lesson)) continue;          // 同一张活页在书里挂两处也只排一张
+      seen.add(s.lesson);
+      all.push({ id: s.lesson, L: c.lessons[s.lesson], b, c, man: manifests[b.id], spot: s, type: xType(c.lessons[s.lesson]) });
+    }
+  }
+  const card = (x) => {
+    const [x0, y0, x1, y1] = x.spot.bbox, PW = x.man.pageSize[0], PH = x.man.pageSize[1], col = EXP_COLORS[x.type];
+    const thumb = h('div', { class: pagesOk[x.b.id] ? 'ov-thumb' : 'ov-thumb nopage' }, pagesOk[x.b.id] ? null : x.L.fig);
+    if (pagesOk[x.b.id]) Object.assign(thumb.style, {
+      backgroundImage: `url(${x.c.base}hi/${String(x.spot.page).padStart(3, '0')}.jpg)`,
+      backgroundSize: `${(PW / (x1 - x0)) * 100}% auto`,
+      backgroundPosition: `${(x0 / (PW - (x1 - x0))) * 100}% ${(y0 / (PH - (y1 - y0))) * 100}%`,
+      aspectRatio: `${x1 - x0} / ${y1 - y0}`,
+    });
+    return h('a', { class: 'ov-card', href: `${bookHref(x.b.id)}#live=${x.id}` }, thumb,
+      h('b', {}, x.L.title), h('span', {}, `${x.b.vol} · ${x.L.fig} · 第 ${x.spot.page - x.man.pageOffset} 页`),
+      h('i', { class: 'lv-type', style: `color:${col};background:${soften(col, 0.88)}` }, x.type),
+      stamps.has(x.id) ? h('i', { class: 'ov-done' }, '已做') : null);
+  };
   const body = h('div', { class: 'ov-body' });
-  const tabs = h('div', { class: 'ov-tabs' });
-  const show = (bid) => {
-    body.innerHTML = '';
-    body.scrollTop = 0;
-    tabs.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.id === bid));
-    const c = getBook(bid), man = manifests[bid];
-    const seen = new Set();
-    for (const ch of man.chapters) {
-      const end = man.chapters[man.chapters.indexOf(ch) + 1]?.page ?? man.pageCount;
-      const spots = c.spots.filter((s) => s.page >= (ch.page ?? 0) && s.page < end && !seen.has(s.lesson) && seen.add(s.lesson));
-      if (!spots.length) continue;
-      body.append(h('h3', {}, ch.title));
-      body.append(h('div', { class: 'ov-grid' }, spots.map((s) => {
-        const L = c.lessons[s.lesson], [x0, y0, x1, y1] = s.bbox, PW = man.pageSize[0], PH = man.pageSize[1];
-        const thumb = h('div', { class: pagesOk[bid] ? 'ov-thumb' : 'ov-thumb nopage' }, pagesOk[bid] ? null : L.fig);
-        if (pagesOk[bid]) Object.assign(thumb.style, {
-          backgroundImage: `url(${c.base}hi/${String(s.page).padStart(3, '0')}.jpg)`,
-          backgroundSize: `${(PW / (x1 - x0)) * 100}% auto`,
-          backgroundPosition: `${(x0 / (PW - (x1 - x0))) * 100}% ${(y0 / (PH - (y1 - y0))) * 100}%`,
-          aspectRatio: `${x1 - x0} / ${y1 - y0}`,
-        });
-        return h('a', { class: 'ov-card', href: `${bookHref(bid)}#live=${s.lesson}` }, thumb,
-          h('b', {}, L.title), h('span', {}, `${L.fig} · 第 ${s.page - man.pageOffset} 页`), stamps.has(s.lesson) ? h('i', { class: 'ov-done' }, '已做') : null);
-      })));
+  const types = h('div', { class: 'ov-tabs' });
+  const show = (t) => {
+    types.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.type === t));
+    body.innerHTML = ''; body.scrollTop = 0;
+    const list = t ? all.filter((x) => x.type === t) : all;
+    if (!list.length) { body.append(h('p', { class: 'lv-empty' }, '还没有这一类的活页')); return; }
+    for (const s of subjects) {          // 按科目分组：色条当标题，册小标题领着各自的卡
+      const bs = s.books.map((b) => [b, list.filter((x) => x.b.id === b.id)]).filter(([, xs]) => xs.length);
+      if (!bs.length) continue;
+      body.append(h('h3', {}, h('span', { class: 'ov-subj', style: `--c:${s.color}` }, `${s.publisher} ${s.name}`)));
+      for (const [b, xs] of bs) {
+        body.append(h('h4', { class: 'lv-book' }, b.vol));
+        body.append(h('div', { class: 'ov-grid' }, xs.map(card)));
+      }
     }
   };
-  // 标签按科目分组：人教版 物理［八年级上册 八年级下册 九年级全一册］ 人教版 化学［九年级上册 九年级下册］
-  for (const s of subjects) {
+  for (const t of ['', ...Object.keys(EXP_COLORS)]) types.append(h('button', { 'data-type': t, style: `--c:${t ? EXP_COLORS[t] : '#1f4f8f'}`, onclick: () => show(t) }, `${t || '全部'} ${t ? all.filter((x) => x.type === t).length : all.length}`));
+  openSheet('leaves', '活页', types, body);
+  show('');
+}
+
+/** 知识点视图：知识点 = 课本的节（整章没分节的“实验活动”“跨学科实践”就整章当一节）。科目/册页签，一章一节卡——节名、课本页码、
+ *  这一节几张活页做了几张、活页小签点开进书；还没做活页的节也照常亮着（“活页还没做”淡字）：知识地图完整，看得出覆盖到哪儿 */
+function openKnows(books, manifests, subjects) {
+  const body = h('div', { class: 'ov-body' });
+  const tabs = h('div', { class: 'ov-tabs' });
+  const chip = (bid, x) => {
+    const col = EXP_COLORS[x.type];
+    return h('a', { class: 'kn-chip' + (stamps.has(x.id) ? ' done' : ''), href: `${bookHref(bid)}#live=${x.id}`, style: `color:${col};background:${soften(col, 0.9)}` }, `${x.L.fig} ${x.L.title}`);
+  };
+  const show = (bid) => {
+    tabs.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.id === bid));
+    body.innerHTML = ''; body.scrollTop = 0;
+    const c = getBook(bid), man = manifests[bid];
+    const secs = [];          // 全册的节摊平，各带页区间 [page, end)：到下一节开头；末节到下一章第一节的页（复习题、章头页也算进去）
+    man.chapters.forEach((ch, ci) => {
+      const end = man.chapters[ci + 1]?.sections[0]?.page ?? man.chapters[ci + 1]?.page ?? man.pageCount;
+      if (ch.sections.length) ch.sections.forEach((s, si) => secs.push({ s, page: s.page, end: ch.sections[si + 1]?.page ?? end, ls: [] }));
+      else secs.push({ s: ch, page: ch.page, end, ls: [], whole: true });          // 整章没分节的（实验活动、跨学科实践）：整章就当一节，活页好归
+    });
+    const loose = [];          // 页码、节名都对不上的：册末尾一张淡卡收着（按理不该有）
+    const seen = new Set();
+    for (const spot of c.spots) {
+      if (seen.has(spot.lesson)) continue;
+      seen.add(spot.lesson);
+      const L = c.lessons[spot.lesson];
+      let sec = secs.find((x) => x.page != null && spot.page >= x.page && spot.page < x.end);
+      if (!sec) sec = secs.find((x) => x.s.title.replace(/^第.节\s*/, '') === L.sec);          // 页码对不上，再按 books.json 里的节名认
+      (sec ? sec.ls : loose).push({ id: spot.lesson, L, type: xType(L) });
+    }
+    const cut = (n) => Math.max(1, n - man.pageOffset);          // 印刷页码
+    man.chapters.forEach((ch) => {
+      const list = ch.sections.length ? ch.sections.map((s) => secs.find((x) => x.s === s)) : secs.filter((x) => x.whole && x.s === ch);
+      const cards = list.map((sec) => {
+        const n = sec.ls.length, done = sec.ls.filter((x) => stamps.has(x.id)).length;
+        return h('div', { class: 'kn-card' },
+          h('b', {}, sec.s.title.replace(/^第.节\s*/, '')),
+          sec.page != null ? h('span', {}, `课本第 ${cut(sec.page)}${cut(sec.end) - 1 > cut(sec.page) ? `–${cut(sec.end) - 1}` : ''} 页`) : null,
+          h('span', { class: n ? '' : 'kn-none' }, n ? `活页 ${n} 张 · 做 ${done} 张` : '活页还没做'),
+          n ? h('div', { class: 'kn-chips' }, sec.ls.map((x) => chip(bid, x))) : null);
+      });
+      body.append(h('h3', {}, ch.title));
+      body.append(h('div', { class: 'kn-grid' }, cards));
+    });
+    if (loose.length) body.append(h('h3', {}, '还没归到节'), h('div', { class: 'kn-grid' }, h('div', { class: 'kn-card loose' }, h('span', { class: 'kn-none' }, '这几张的页码、节名都没对上'), h('div', { class: 'kn-chips' }, loose.map((x) => chip(bid, x))))));
+  };
+  for (const s of subjects) {          // 页签按科目分组：色块领着册按钮
     tabs.append(h('span', { class: 'ov-subj', style: `--c:${s.color}` }, `${s.publisher} ${s.name}`));
     for (const b of s.books) tabs.append(h('button', { 'data-id': b.id, style: `--c:${s.color}`, onclick: () => show(b.id) }, b.vol));
   }
-  const sheet = h('div', { id: 'overview' },
-    h('div', { class: 'ov-paper' },
-      h('div', { class: 'ov-head' }, h('h2', {}, '活页总览'), tabs, h('button', { class: 'ov-close', onclick: () => sheet.remove() }, '合上 ×')),
-      body));
-  const close = (e) => { if (e.key === 'Escape') { sheet.remove(); removeEventListener('keydown', close); } };
-  addEventListener('keydown', close);
-  document.body.append(sheet);
+  openSheet('knows', '知识点', tabs, body);
   show(subjects[0].books[0].id);
 }
+
+// 归类型（活页视图、知识点的小签都用）：和书上栏目的叫法对齐，杂名并进“活动”，没标的算“其他”
+const KN_MINOR = ['活动', '实验活动', '演示', '推理', '估测', '验证', '比较', '制作', '调试', '阅读', '剖面'];
+function xType(L) { const s = L.stamp; return !s ? '其他' : s === '实验' || s === '实验活动' ? '实验' : ['探究', '观察', '测量'].includes(s) ? s : KN_MINOR.includes(s) ? '活动' : '其他'; }
 
 // 左下角的作者小签：公众号头像 + 名字；悬停（手机上点一下）展开二维码。只放在首页，书里和活页里不打扰。
 /** 左下角那一行：几样东西排成一行，中间用“·”隔开 */
