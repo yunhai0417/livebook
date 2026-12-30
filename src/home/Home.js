@@ -61,6 +61,8 @@ const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x < 0.5 ? 4 * x * x * x : 1 - Mat
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const hash = (a, b) => { const x = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return x - Math.floor(x); };
+// 学段看册名：一~六年级 → 小学，七~九年级 → 初中，必修/选择性必修 → 高中；别的写法兜底到高中（探针、verify-site 都照这个口径）
+const levelOf = (b) => (/必修/.test(b.vol) ? '高中' : /年级/.test(b.vol) ? ('一二三四五六'.includes(b.vol[0]) ? '小学' : '初中') : '高中');
 
 /** enterBook(id, handoff)：在同一个舞台上打开那本书（main.js 的 bootBook）；enterWorld(focus)：在同一个舞台上打开地理世界；没有就换页面 */
 export async function bootHome(stage, { enterBook = null, enterWorld = null } = {}) {
@@ -87,44 +89,75 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
     s.books.push(b);
   }
   for (const s of subjects) s.leaves = s.books.reduce((m, b) => m + Object.keys(getBook(b.id).lessons).length, 0);
-  // 学段看册名：一~六年级 → 小学，七~九年级 → 初中，必修/选择性必修 → 高中；别的写法兜底到高中
-  const levelOf = (b) => (/必修/.test(b.vol) ? '高中' : /年级/.test(b.vol) ? ('一二三四五六'.includes(b.vol[0]) ? '小学' : '初中') : '高中');
   const named = ['物理', '化学', '生物', '数学', '地理'];          // 排位顺序；别的科接着排
   const order = (list) => named.map((n) => list.find((s) => s.name === n)).filter(Boolean).concat(list.filter((s) => !named.includes(s.name)));
 
-  // ---- 格子：高中、初中、小学各一排（排左端立学段牌；先立好家具，卡片下一步放） ----
-  const cells = [];
-  for (const lv of LEVELS) {
-    const row = lv === '高中' ? ROW_HS : lv === '初中' ? ROW_CZ : ROW_XX;
-    const list = order(subjects.filter((s) => s.books.some((b) => levelOf(b) === lv)));
-    if (!list.length) {          // 这个学段还没书：整排一块“即将上架”的占位格（书一上架自动铺开）
-      cells.push({ kind: 'soon', level: lv, row, cx: (CELL_X0 + CELL_X1) / 2, x0: CELL_X0, x1: CELL_X1, y0: row.y, y1: row.y + row.h });
-      continue;
-    }
-    const cw = (CELL_X1 - CELL_X0) / list.length;          // 排里几科就分几格：加一门学科，格窄一点，都还放得下
-    list.forEach((s, i) => {
-      const x0 = CELL_X0 + i * cw;
-      const c = { kind: 'subject', subject: s, level: lv, row, cw, cx: x0 + cw / 2, x0, x1: x0 + cw, y0: row.y, y1: row.y + row.h, books: s.books.filter((b) => levelOf(b) === lv) };
-      c.leaves = c.books.reduce((m, b) => m + Object.keys(getBook(b.id).lessons).length, 0);
-      cells.push(c);
-    });
-  }
   const tallDesk = () => viewport.width / viewport.height < 0.75;
   let tall = tallDesk();          // 手机竖着拿：镜头抬高一点往下看书架
 
   const group = new THREE.Group();
   stage.scene.add(group);
-  shelfFurniture(group, cells);          // 架子：背板、两侧板、层板、隔板（程序画的木纹；层板隔板按格子来）
   const mood = windowLight(stage, new THREE.Vector3(0, 1.0, MOUTH - 0.35));
   let moodK = 1, moodT = 1, moodRate = 1;          // 1：窗光（首页）… 0：书里白天的光
   document.body.classList.add('mood');
 
-  // ---- 每一格：格口的标签牌（层板前沿，往后仰着）、格里那件东西；书立放着、书脊朝外写着字 ----
-  const items = [];
-  for (const c of cells) {
-    const root = (c.root = new THREE.Group());
-    root.position.set(c.cx, c.y0, MOUTH);
-    group.add(root);
+  // 摊开的书下面一张小纸条：哪一册、翻到哪、活页做了几张；点它也能打开这本书（slips 提前建好：buildShelf 重建架子时要把旧纸条收走）
+  const slips = new Map();
+  const slipText = (u, held) => { const p = progress(u.id, manifests[u.id]); return `<b>${u.b.vol}</b><small>${p.where} · 活页 ${p.done}/${p.total}${held ? ' · 再点一下拿到书桌看' : ''}</small>`; };          // 拿在手里翻面预览时，末尾多一句提示
+  const slipOf = (g) => {
+    let t = slips.get(g);
+    if (!t) {
+      const u = g.userData;
+      t = tag(slipText(u, false), 'desk-slip', () => openBook(u.id));
+      t.anchor(-50, -100).show(false);
+      slips.set(g, t);
+    }
+    return t;
+  };
+
+  // ---- 格子 + 架子内容都收进 buildShelf（切学段时整层拆了重建）----
+  //   shelfG 是架子那一层（家具、格口的牌和东西、学段牌、门板），整层拆换；书仍挂在外层 group 上——进书交接时 enter() 只留手里那一本
+  let cells = [], items = [];
+  let shelfG = null;
+  const owners = new Map();          // 拾取归属：mesh → 它那一格
+  let surfaces = [];
+  const globeMeshes = new Set();          // 地理的地球仪（初中、高中两格各一个）：点它不是推近格子，是进地理世界
+  let geoLevel = null; try { geoLevel = sessionStorage.getItem('livebook.geoLevel'); } catch { /* 隐私模式 */ }
+  let geoCell = null;          // 地理的格：进世界时球从点的那格起飞；从世界回来落回那格，没记就落第一个
+
+  function buildShelf() {
+    if (shelfG) { group.remove(shelfG); disposeTree(shelfG); }          // 重建：旧架子整层收走，书一本一本收，旧纸条撤掉
+    for (const g of items) { group.remove(g); disposeTree(g); }
+    for (const t of slips.values()) t.remove();
+    slips.clear();
+    owners.clear(); globeMeshes.clear();
+    // ---- 格子：高中、初中、小学各一排（排左端立学段牌；先立好家具，卡片下一步放） ----
+    cells = [];
+    for (const lv of LEVELS) {
+      const row = lv === '高中' ? ROW_HS : lv === '初中' ? ROW_CZ : ROW_XX;
+      const list = order(subjects.filter((s) => s.books.some((b) => levelOf(b) === lv)));
+      if (!list.length) {          // 这个学段还没书：整排一块“即将上架”的占位格（书一上架自动铺开）
+        cells.push({ kind: 'soon', level: lv, row, cx: (CELL_X0 + CELL_X1) / 2, x0: CELL_X0, x1: CELL_X1, y0: row.y, y1: row.y + row.h });
+        continue;
+      }
+      const cw = (CELL_X1 - CELL_X0) / list.length;          // 排里几科就分几格：加一门学科，格窄一点，都还放得下
+      list.forEach((s, i) => {
+        const x0 = CELL_X0 + i * cw;
+        const c = { kind: 'subject', subject: s, level: lv, row, cw, cx: x0 + cw / 2, x0, x1: x0 + cw, y0: row.y, y1: row.y + row.h, books: s.books.filter((b) => levelOf(b) === lv) };
+        c.leaves = c.books.reduce((m, b) => m + Object.keys(getBook(b.id).lessons).length, 0);
+        cells.push(c);
+      });
+    }
+    shelfG = new THREE.Group();
+    group.add(shelfG);
+    shelfFurniture(shelfG, cells);          // 架子：背板、两侧板、层板、隔板（程序画的木纹；层板隔板按格子来）
+
+    // ---- 每一格：格口的标签牌（层板前沿，往后仰着）、格里那件东西；书立放着、书脊朝外写着字 ----
+    items = [];
+    for (const c of cells) {
+      const root = (c.root = new THREE.Group());
+      root.position.set(c.cx, c.y0, MOUTH);
+      shelfG.add(root);
     if (c.kind === 'subject') {
       const s = c.subject;
       c.card = cellLabel({ name: s.name, color: s.color, sub: `${c.level} · ${s.publisher} · ${c.books.length} 册 · ${c.leaves} 张活页`, hint: s.name === '地理' ? '点一下 · 看课本 · 地球仪进地理世界' : '点一下 · 推近看书' });
@@ -181,26 +214,33 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
       c.group.position.set(0, 0.09, -0.26); root.add(c.group);          // 抬一点：格口那块牌（1.5 倍大）从上往下看会压到卡的下缘，抬起来让底部那排类型小签躲开牌顶
     }
   }
-  // 学段牌：每排左端一块竖排的铜边木牌（高中 / 初中 / 小学），像图书馆架子上的分区牌
-  for (const lv of LEVELS) {
-    const row = lv === '高中' ? ROW_HS : lv === '初中' ? ROW_CZ : ROW_XX;
-    const plate = levelPlate(lv);
-    plate.position.set(TAG_X, row.y, MOUTH - 0.03);
-    group.add(plate);
+    // 学段牌：每排左端一块竖排的铜边木牌（高中 / 初中 / 小学），像图书馆架子上的分区牌
+    for (const lv of LEVELS) {
+      const row = lv === '高中' ? ROW_HS : lv === '初中' ? ROW_CZ : ROW_XX;
+      const plate = levelPlate(lv);
+      plate.position.set(TAG_X, row.y, MOUTH - 0.03);
+      shelfG.add(plate);
+    }
+    // ---- 每格格口一块看不见的“门板”：书和书之间的空处、牌子上面的空处也算指到、点到这一格（不然初中高中两组书中间那一块点不动） ----
+    const doorMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+    for (const c of cells) {
+      const door = new THREE.Mesh(new THREE.PlaneGeometry(c.x1 - c.x0, c.y1 - c.y0), doorMat);
+      door.position.set(c.cx, (c.y0 + c.y1) / 2, MOUTH - 0.002);
+      door.userData.door = true;
+      shelfG.add(door);
+      c.door = door;
+    }
+    // 拾取归属：牌、那件东西、门板、书各归各的格（重建后跟着重算）
+    for (const cell of cells) {
+      for (const part of [cell.card, ...(cell.pile || []), cell.thing?.userData.body || cell.thing]) part?.traverse(mesh => { if (mesh.isMesh) owners.set(mesh, cell); });
+    }
+    for (const cell of cells) owners.set(cell.door, cell);          // 门板：整格的口都归这一格
+    for (const book of items) book.traverse((mesh) => { if (mesh.isMesh) owners.set(mesh, book.userData.cell); });
+    surfaces = [...owners.keys()];
+    for (const c of cells) if (c.subject?.name === '地理') c.thing?.traverse((o) => { if (o.isMesh) globeMeshes.add(o); });
+    geoCell = cells.find((c) => c.subject?.name === '地理' && c.level === geoLevel) || cells.find((c) => c.subject?.name === '地理');
+    items.forEach((g) => place(g, shelfPose(g)));
   }
-  // ---- 每格格口一块看不见的“门板”：书和书之间的空处、牌子上面的空处也算指到、点到这一格（不然初中高中两组书中间那一块点不动） ----
-  const doorMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
-  for (const c of cells) {
-    const door = new THREE.Mesh(new THREE.PlaneGeometry(c.x1 - c.x0, c.y1 - c.y0), doorMat);
-    door.position.set(c.cx, (c.y0 + c.y1) / 2, MOUTH - 0.002);
-    door.userData.door = true;
-    group.add(door);
-    c.door = door;
-  }
-
-  // 地理的格（初中、高中各一个）：进世界时球从点的那格起飞（记在 sessionStorage）；从世界回来落回那格，没记就落第一个
-  let geoLevel = null; try { geoLevel = sessionStorage.getItem('livebook.geoLevel'); } catch { /* 隐私模式 */ }
-  const geoCell = cells.find((c) => c.subject?.name === '地理' && c.level === geoLevel) || cells.find((c) => c.subject?.name === '地理');
   // ---- 每本书该在哪（都在书桌的世界坐标里说）----
   // 架上：立着，书脊朝观众（每本的朝向在摆格子时就算好，一个四元数连歪的那一点都算进去）；
   // 书桌中间：躺下封面朝上——和书里那本书一开始的样子一模一样（拿过去交接的就是这一帧）
@@ -256,7 +296,7 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
     g.scale.setScalar(P.sc);
   };
   const move = (g, to, kind) => { const u = g.userData; u.from = { p: g.position.clone(), yaw: g.rotation.y, sc: g.scale.x, q: g.quaternion.equals(Q_ID) ? null : g.quaternion.clone() }; u.to = to; u.mode = kind; u.k = 0; };
-  items.forEach((g) => place(g, shelfPose(g)));
+  buildShelf();          // 初次搭架子（格子、书、门板、学段牌、拾取归属、摆位都在里面）
 
   // ---- 屏幕上的东西（都做成纸） ----
   const saved = JSON.parse(localStorage.getItem('livebook.last') || 'null');
@@ -339,20 +379,6 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
     stage.shot({ ...frame(pts, THREE.MathUtils.degToRad(tall ? 42 : 13), { bottom: 120 }), instant, minEl: 0.05 });
   };
   const deskShot = (u, instant = false) => { stage.cameraOffsetX = 0; const Wv = u.W * u.sv; stage.shot({ target: new THREE.Vector3(Wv / 2, 0, 0.06), dir: new THREE.Vector3(0, Math.sin(BOOK_ELEV), Math.cos(BOOK_ELEV)), dist: stage.fitDistance(Wv * 1.25, 2 * 1.2, 1.04), instant }); };
-
-  // 摊开的书下面一张小纸条：哪一册、翻到哪、活页做了几张；点它也能打开这本书
-  const slips = new Map();
-  const slipText = (u, held) => { const p = progress(u.id, manifests[u.id]); return `<b>${u.b.vol}</b><small>${p.where} · 活页 ${p.done}/${p.total}${held ? ' · 再点一下拿到书桌看' : ''}</small>`; };          // 拿在手里翻面预览时，末尾多一句提示
-  const slipOf = (g) => {
-    let t = slips.get(g);
-    if (!t) {
-      const u = g.userData;
-      t = tag(slipText(u, false), 'desk-slip', () => openBook(u.id));
-      t.anchor(-50, -100).show(false);
-      slips.set(g, t);
-    }
-    return t;
-  };
 
   // ---- 翻面预览（借 mawise 书架的抽出/翻面状态机）：点书先抽出来、转身封面朝人；再点它拿到书桌，点别处塞回去 ----
   const startPreview = (g) => {
@@ -459,15 +485,6 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   const aim = (e) => { ndc.set((e.clientX / viewport.width) * 2 - 1, -(e.clientY / viewport.height) * 2 + 1); ray.setFromCamera(ndc, stage.camera); };
   // 拾取：点书脊、书、标签牌、那件东西，都属于它那一格；书脊那一条小面在盒子的前面，先被点着——也归这本书
   const under = (o, root) => { for (let p = o; p; p = p.parent) if (p === root) return true; return false; };
-  const owners = new Map();
-  for (const cell of cells) {
-    for (const part of [cell.card, ...(cell.pile || []), cell.thing?.userData.body || cell.thing]) part?.traverse(mesh => { if (mesh.isMesh) owners.set(mesh, cell); });
-  }
-  for (const cell of cells) owners.set(cell.door, cell);          // 门板：整格的口都归这一格
-  for (const book of items) book.traverse((mesh) => { if (mesh.isMesh) owners.set(mesh, book.userData.cell); });
-  const surfaces = [...owners.keys()];
-  const globeMeshes = new Set();          // 地理的地球仪（初中、高中两格各一个）：点它不是推近格子，是进地理世界
-  for (const c of cells) if (c.subject?.name === '地理') c.thing?.traverse((o) => { if (o.isMesh) globeMeshes.add(o); });
   const hitCell = () => {          // 先看真实的东西（书、牌、那件东西），都没有才算点在格子的空处（门板）——但东西得在进格时穿过的那块门板的同一格里：竖屏俯角大，射线会从上排格的空处漏下去、穿过地板（家具不参与拾取）捡到下排格的卡，那种归门板那格
     const hs = ray.intersectObjects(surfaces, false);
     const h = hs.find((x) => !x.object.userData.door);
