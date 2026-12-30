@@ -36,7 +36,7 @@ import reliefUrl from '../lessons/data/earth_relief.jpg';
 import nightUrl from '../lessons/data/earth_night.jpg';
 
 const BOOK_H = 0.6;                // 书立放着的高；书里那本书高 2（Book.js），拿到书桌中间时放大过去
-const LEAF_T = 0.0017;             // 书里每张纸的厚度（同 Book.js）：按页数有厚有薄
+const LEAF_T = 0.0017;             // 书里每张纸的厚度（Book.js 阅读器里已摊平为 0；书架上的书保留厚度，按页数有厚有薄）
 // ---- 书架（立在书桌靠里那一头；书桌中间 z = 0 还是拿书下来摊开读的地方） ----
 const SHELF = { w: 6.6, h: 2.36, backZ: -2.62, depth: 0.52, t: 0.03 };   // 宽、高、背板（后面）、进深、板厚
 const MOUTH = SHELF.backZ + SHELF.depth;        // 格口（书脊、标签牌都朝着这一面）

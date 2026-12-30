@@ -140,7 +140,7 @@ export class Book {
     this.PW = pw; this.PH = ph;
     this.H = 2;
     this.W = (this.H * pw) / ph;
-    this.T = 0.0017;                                   // 每张纸的厚度
+    this.T = 0;                                        // 每张纸的厚度。0 = 书页完全摊平：书脊处不下凹（没有折痕）、两侧纸堆高度也是 0（纸堆 mesh 不再显示）——反馈：打开后中间的折痕不好看，页面厚度效果也不要。T 一改回来，折痕和纸堆就都跟着回来了
     this.curl = 0;                                     // > 0：低翻页（纸不立起来，卷边扫过去），地理的地球浮在书上方时用
     this.leafCount = Math.floor(this.count / 2) + 1;
     this.current = 0;
