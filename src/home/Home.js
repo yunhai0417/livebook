@@ -38,7 +38,7 @@ import nightUrl from '../lessons/data/earth_night.jpg';
 const BOOK_H = 0.6;                // 书立放着的高；书里那本书高 2（Book.js），拿到书桌中间时放大过去
 const LEAF_T = 0.0017;             // 书里每张纸的厚度（Book.js 阅读器里已摊平为 0；书架上的书保留厚度，按页数有厚有薄）
 // ---- 书架（立在书桌靠里那一头；书桌中间 z = 0 还是拿书下来摊开读的地方） ----
-const SHELF = { w: 6.6, h: 2.36, backZ: -2.62, depth: 0.52, t: 0.03 };   // 宽、高、背板（后面）、进深、板厚
+const SHELF = { w: 6.6, h: 1.36, backZ: -2.62, depth: 0.52, t: 0.03 };   // 宽、高、背板（后面）、进深、板厚（矮柜：一排书立在 0.45–1.14，底下是加高的踢座）
 const MOUTH = SHELF.backZ + SHELF.depth;        // 格口（书脊、标签牌都朝着这一面）
 const BOOK_Z = -0.06;                          // 站着的书：书脊都对齐在格口里这条线上（像真书架）；格子深度不够放的书才往前挪（见 u.shelf.z）
 const EXP_COLORS = { 实验: '#E8833A', 探究: '#2f7bb5', 观察: '#6a58b0', 测量: '#2f8f7a', 活动: '#a5852f', 其他: '#8a7a5a' };          // 活页的类型色（顶部活页视图的类型胶囊、占位卡的小签都用它）：一眼扫得出是哪一类（实验橙是规范定的类型功能色）
@@ -46,9 +46,10 @@ const EXP_COLORS = { 实验: '#E8833A', 探究: '#2f7bb5', 观察: '#6a58b0', �
 const INK = { text: '#2B2622', sub: '#6E6359', faint: '#A99E93', border: '#E7DDD0', paper: '#FBF7F0' };          // 主标题、副信息、占位提示（即将上架）、描边、米白纸底
 const soften = (hex, k = 0.85) => { const n = parseInt(hex.slice(1), 16), f = (v) => Math.round(v + (255 - v) * k); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };          // 学科 / 类型色的浅色（soft）：类型标签胶囊的底
 const pillPath = (g, x, y, w, h) => { const r = h / 2; g.beginPath(); g.arc(x + r, y + r, r, Math.PI / 2, Math.PI * 1.5); g.lineTo(x + w - r, y); g.arc(x + w - r, y + r, r, -Math.PI / 2, Math.PI / 2); g.closePath(); };          // 胶囊（iOS 15 的 canvas 没有 roundRect，自己画）
-// ---- 学段三排（每排一学段，排里按学科动态分格）----
-const LEVELS = ['高中', '初中', '小学'];          // 从上到下
-const ROW_HS = { y: 1.6, h: 0.69 }, ROW_CZ = { y: 0.88, h: 0.69 }, ROW_XX = { y: 0.16, h: 0.69 };    // 高中、初中、小学排；格子的高 = 书（0.6）+ 牌；底座脚 0.16
+// ---- 一次只见一个学段（顶栏切高中 / 初中 / 小学，屋里只有当前学段那一面架子）----
+const LEVELS = ['高中', '初中', '小学'];          // 顶栏从左到右
+const ROW = { y: 0.45, h: 0.69 };          // 一面架子只有一排：书立着的那一段（高 = 书 0.6 + 牌）；底下是加高到 0.45 的踢座，像边柜的座——
+//   底座抬高是为了翻面预览：书举在 c.y0 + 0.12（0.57）、下沿 0.27，还在书桌面（y=0）之上；行若还站在 0.16，预览书下沿会穿进桌面
 const CELL_X0 = -(SHELF.w / 2) + 0.36, CELL_X1 = SHELF.w / 2 - 0.12;    // 学段排的内容区：左边让 0.36 给学段牌
 const TAG_X = CELL_X0 - 0.16;                    // 学段牌立的位置（排左端格口）
 // 书立起来的朝向：躺放时封面在 +y、书脊在 -x 面（书头朝 -z）；转成书脊朝观众（+z）、书头朝上（+y）、封面朝右（+x）
@@ -97,7 +98,7 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
 
   const group = new THREE.Group();
   stage.scene.add(group);
-  const mood = windowLight(stage, new THREE.Vector3(0, 1.0, MOUTH - 0.35));
+  const mood = windowLight(stage, new THREE.Vector3(0, 0.65, MOUTH - 0.35));
   let moodK = 1, moodT = 1, moodRate = 1;          // 1：窗光（首页）… 0：书里白天的光
   document.body.classList.add('mood');
 
@@ -124,6 +125,7 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   const globeMeshes = new Set();          // 地理的地球仪（初中、高中两格各一个）：点它不是推近格子，是进地理世界
   let geoLevel = null; try { geoLevel = sessionStorage.getItem('livebook.geoLevel'); } catch { /* 隐私模式 */ }
   let geoCell = null;          // 地理的格：进世界时球从点的那格起飞；从世界回来落回那格，没记就落第一个
+  let level = LEVELS.find((x) => x === localStorage.getItem('livebook.level')) || '初中';          // 现在屋里是哪个学段的架子（setLevel 写回 localStorage）
 
   function buildShelf() {
     if (shelfG) { group.remove(shelfG); disposeTree(shelfG); }          // 重建：旧架子整层收走，书一本一本收，旧纸条撤掉
@@ -131,19 +133,17 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
     for (const t of slips.values()) t.remove();
     slips.clear();
     owners.clear(); globeMeshes.clear();
-    // ---- 格子：高中、初中、小学各一排（排左端立学段牌；先立好家具，卡片下一步放） ----
+    // ---- 格子：这个学段的一排（排左端立学段牌；先立好家具，卡片下一步放） ----
     cells = [];
-    for (const lv of LEVELS) {
-      const row = lv === '高中' ? ROW_HS : lv === '初中' ? ROW_CZ : ROW_XX;
-      const list = order(subjects.filter((s) => s.books.some((b) => levelOf(b) === lv)));
-      if (!list.length) {          // 这个学段还没书：整排一块“即将上架”的占位格（书一上架自动铺开）
-        cells.push({ kind: 'soon', level: lv, row, cx: (CELL_X0 + CELL_X1) / 2, x0: CELL_X0, x1: CELL_X1, y0: row.y, y1: row.y + row.h });
-        continue;
-      }
+    const lv = level;
+    const list = order(subjects.filter((s) => s.books.some((b) => levelOf(b) === lv)));
+    if (!list.length) {          // 这个学段还没书：整排一块“即将上架”的占位格（书一上架自动铺开）
+      cells.push({ kind: 'soon', level: lv, cx: (CELL_X0 + CELL_X1) / 2, x0: CELL_X0, x1: CELL_X1, y0: ROW.y, y1: ROW.y + ROW.h });
+    } else {
       const cw = (CELL_X1 - CELL_X0) / list.length;          // 排里几科就分几格：加一门学科，格窄一点，都还放得下
       list.forEach((s, i) => {
         const x0 = CELL_X0 + i * cw;
-        const c = { kind: 'subject', subject: s, level: lv, row, cw, cx: x0 + cw / 2, x0, x1: x0 + cw, y0: row.y, y1: row.y + row.h, books: s.books.filter((b) => levelOf(b) === lv) };
+        const c = { kind: 'subject', subject: s, level: lv, cw, cx: x0 + cw / 2, x0, x1: x0 + cw, y0: ROW.y, y1: ROW.y + ROW.h, books: s.books.filter((b) => levelOf(b) === lv) };
         c.leaves = c.books.reduce((m, b) => m + Object.keys(getBook(b.id).lessons).length, 0);
         cells.push(c);
       });
@@ -158,69 +158,66 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
       const root = (c.root = new THREE.Group());
       root.position.set(c.cx, c.y0, MOUTH);
       shelfG.add(root);
-    if (c.kind === 'subject') {
-      const s = c.subject;
-      c.card = cellLabel({ name: s.name, color: s.color, sub: `${c.level} · ${s.publisher} · ${c.books.length} 册 · ${c.leaves} 张活页`, hint: s.name === '地理' ? '点一下 · 看课本 · 地球仪进地理世界' : '点一下 · 推近看书' });
-      c.card.position.set(0, 0, 0.03); c.card.rotation.y = (hash(c.cx, 5) - 0.5) * 0.06; root.add(c.card);
-      c.hot = 0;
-      c.thing = s.name === '物理' ? prismThing() : s.name === '化学' ? flaskThing() : s.name === '地理' ? deskGlobe() : s.name === '数学' ? compassThing() : s.name === '生物' ? microscopeThing() : null;
-      if (c.thing) { c.thing.position.set(c.cw / 2 - 0.28, 0, -0.24); c.thing.scale.setScalar(THING_S); root.add(c.thing); }
-      // 格里书怎么排：这一学段的几册居中、一本挨一本微微错开；书脊都排在离格口一点点的那个面上（和真书架一样）
-      const thick = (b) => Math.max(0.018, ((Math.floor(manifests[b.id].pageCount / 2) + 1) * LEAF_T * BOOK_H) / 2);
-      const bs = c.books;
-      const w = bs.reduce((m, b) => m + thick(b), 0) + (bs.length - 1) * 0.01;
-      let acc = -w / 2;
-      let j = 0;
-      for (const b of bs) {
-        const man = manifests[b.id], T = thick(b), W = (BOOK_H * man.pageSize[0]) / man.pageSize[1];
-        const g = new THREE.Group();
-        // 封面：书架上只看得见书脊，先不下载；推近这一格了才贴 mid 的，拿起来再换高清（hiCover）。离线版封面本来就缩过，直接上高清
-        const base = getBook(b.id).base, hiUrl = fileUrl(`${base}hi/000.jpg`);
-        const tex = (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-        const face = new THREE.MeshLambertMaterial({ color: b.side });
-        const u = g.userData;
-        u.hiCover = () => {
-          if (u.coverHi) return; u.coverHi = true;
-          const t = tex(loader.load(hiUrl, () => { const old = face.map; face.map = t; face.needsUpdate = true; if (old && old !== t) old.dispose(); u.coverReady = u.coverHiReady = true; }));
-        };
-        u.midCover = () => {
-          if (u.coverReady) return;
-          if (OFFLINE) return u.hiCover();
-          const t = tex(loader.load(fileUrl(`${base}mid/000.jpg`), () => { if (!u.coverHi) { face.map = t; face.needsUpdate = true; u.coverReady = true; } }, undefined, () => u.hiCover()));
-        };
-        const pages = new THREE.MeshLambertMaterial({ color: 0xf1ebde });
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(W, T, BOOK_H), [pages, new THREE.MeshLambertMaterial({ color: b.side }), face, new THREE.MeshLambertMaterial({ color: b.side }), pages, pages]);   // 封面在 +y、书脊在 -x 面（立起来后朝着观众）
-        mesh.castShadow = mesh.receiveShadow = true; g.add(mesh); group.add(g);
-        const sTex = tex(spineTexture(b, T));
-        const spine = new THREE.Mesh(new THREE.PlaneGeometry(T, BOOK_H), new THREE.MeshLambertMaterial({ map: sTex, emissive: 0xffffff, emissiveMap: sTex, emissiveIntensity: 0.14 }));
-        spine.quaternion.copy(Q_SPINE); spine.position.set(-W / 2 - 0.0008, 0, 0); g.add(spine);          // 书脊那条小面：贴在盒子 -x 面外侧，楷体写着书名、册名
-        if (bookmark.get(b.id)) {          // 翻过的书：书脊下端露出一截红书签带
-          const rib = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.0012, 0.05), new THREE.MeshLambertMaterial({ color: 0xb8322c }));
-          rib.position.set(-W / 2 - 0.004, 0, BOOK_H / 2 - 0.1); rib.castShadow = true; g.add(rib);
+      if (c.kind === 'subject') {
+        const s = c.subject;
+        c.card = cellLabel({ name: s.name, color: s.color, sub: `${c.level} · ${s.publisher} · ${c.books.length} 册 · ${c.leaves} 张活页`, hint: s.name === '地理' ? '点一下 · 看课本 · 地球仪进地理世界' : '点一下 · 推近看书' });
+        c.card.position.set(0, 0, 0.03); c.card.rotation.y = (hash(c.cx, 5) - 0.5) * 0.06; root.add(c.card);
+        c.hot = 0;
+        c.thing = s.name === '物理' ? prismThing() : s.name === '化学' ? flaskThing() : s.name === '地理' ? deskGlobe() : s.name === '数学' ? compassThing() : s.name === '生物' ? microscopeThing() : null;
+        if (c.thing) { c.thing.position.set(c.cw / 2 - 0.28, 0, -0.24); c.thing.scale.setScalar(THING_S); root.add(c.thing); }
+        // 格里书怎么排：这一学段的几册居中、一本挨一本微微错开；书脊都排在离格口一点点的那个面上（和真书架一样）
+        const thick = (b) => Math.max(0.018, ((Math.floor(manifests[b.id].pageCount / 2) + 1) * LEAF_T * BOOK_H) / 2);
+        const bs = c.books;
+        const w = bs.reduce((m, b) => m + thick(b), 0) + (bs.length - 1) * 0.01;
+        let acc = -w / 2;
+        let j = 0;
+        for (const b of bs) {
+          const man = manifests[b.id], T = thick(b), W = (BOOK_H * man.pageSize[0]) / man.pageSize[1];
+          const g = new THREE.Group();
+          // 封面：书架上只看得见书脊，先不下载；推近这一格了才贴 mid 的，拿起来再换高清（hiCover）。离线版封面本来就缩过，直接上高清
+          const base = getBook(b.id).base, hiUrl = fileUrl(`${base}hi/000.jpg`);
+          const tex = (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+          const face = new THREE.MeshLambertMaterial({ color: b.side });
+          const u = g.userData;
+          u.hiCover = () => {
+            if (u.coverHi) return; u.coverHi = true;
+            const t = tex(loader.load(hiUrl, () => { const old = face.map; face.map = t; face.needsUpdate = true; if (old && old !== t) old.dispose(); u.coverReady = u.coverHiReady = true; }));
+          };
+          u.midCover = () => {
+            if (u.coverReady) return;
+            if (OFFLINE) return u.hiCover();
+            const t = tex(loader.load(fileUrl(`${base}mid/000.jpg`), () => { if (!u.coverHi) { face.map = t; face.needsUpdate = true; u.coverReady = true; } }, undefined, () => u.hiCover()));
+          };
+          const pages = new THREE.MeshLambertMaterial({ color: 0xf1ebde });
+          const mesh = new THREE.Mesh(new THREE.BoxGeometry(W, T, BOOK_H), [pages, new THREE.MeshLambertMaterial({ color: b.side }), face, new THREE.MeshLambertMaterial({ color: b.side }), pages, pages]);   // 封面在 +y、书脊在 -x 面（立起来后朝着观众）
+          mesh.castShadow = mesh.receiveShadow = true; g.add(mesh); group.add(g);
+          const sTex = tex(spineTexture(b, T));
+          const spine = new THREE.Mesh(new THREE.PlaneGeometry(T, BOOK_H), new THREE.MeshLambertMaterial({ map: sTex, emissive: 0xffffff, emissiveMap: sTex, emissiveIntensity: 0.14 }));
+          spine.quaternion.copy(Q_SPINE); spine.position.set(-W / 2 - 0.0008, 0, 0); g.add(spine);          // 书脊那条小面：贴在盒子 -x 面外侧，楷体写着书名、册名
+          if (bookmark.get(b.id)) {          // 翻过的书：书脊下端露出一截红书签带
+            const rib = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.0012, 0.05), new THREE.MeshLambertMaterial({ color: 0xb8322c }));
+            rib.position.set(-W / 2 - 0.004, 0, BOOK_H / 2 - 0.1); rib.castShadow = true; g.add(rib);
+          }
+          const r1 = hash(j, c.cx + 3);
+          u.shelf = { x: c.cx + acc + T / 2 + (r1 - 0.5) * 0.006, z: Math.max(MOUTH + BOOK_Z - W / 2, SHELF.backZ + SHELF.t + 0.01 + W / 2), yaw: (r1 - 0.5) * 0.05 };          // 书脊对齐格口里那条线；书太深放不下才整本往前挪，书尾不穿背板
+          u.qStand = new THREE.Quaternion().setFromAxisAngle(Y, u.shelf.yaw).multiply(Q_STAND);
+          Object.assign(u, { id: b.id, b, s, cell: c, mesh, spine, W, T, j, coverReady: false, coverHiReady: false, coverHi: false, mode: 'cell', k: 0, from: null, to: null, sv: 2 / BOOK_H, hv: 0 });
+          acc += T + 0.01;
+          items.push(g);
+          j++;
         }
-        const r1 = hash(j, c.cx + 3);
-        u.shelf = { x: c.cx + acc + T / 2 + (r1 - 0.5) * 0.006, z: Math.max(MOUTH + BOOK_Z - W / 2, SHELF.backZ + SHELF.t + 0.01 + W / 2), yaw: (r1 - 0.5) * 0.05 };          // 书脊对齐格口里那条线；书太深放不下才整本往前挪，书尾不穿背板
-        u.qStand = new THREE.Quaternion().setFromAxisAngle(Y, u.shelf.yaw).multiply(Q_STAND);
-        Object.assign(u, { id: b.id, b, s, cell: c, mesh, spine, W, T, j, coverReady: false, coverHiReady: false, coverHi: false, mode: 'cell', k: 0, from: null, to: null, sv: 2 / BOOK_H, hv: 0 });
-        acc += T + 0.01;
-        items.push(g);
-        j++;
+      } else if (c.kind === 'soon') {          // 这个学段还没书：整排一块“分组卡”占位（规范④空状态：淡色虚线轮廓，不摆装饰道具），格口照旧立一块灰调标签牌；点一下也推近
+        c.card = cellLabel({ name: c.level, color: INK.faint, sub: '暂无书籍', hint: '即将上架', muted: true });
+        c.card.scale.setScalar(1.5); c.card.position.set(0, 0, 0.03); root.add(c.card);
+        c.hot = 0;          // tick 里 hover 亮牌要用（不设的话 NaN，整张牌渲成黑的）
+        c.group = soonCard();
+        c.group.position.set(0, 0.09, -0.26); root.add(c.group);          // 抬一点：格口那块牌（1.5 倍大）从上往下看会压到卡的下缘，抬起来让底部那排类型小签躲开牌顶
       }
-    } else if (c.kind === 'soon') {          // 学段还没书：整排放一块“分组卡”占位（规范④空状态：淡色虚线轮廓，不摆装饰道具），格口照旧立一块灰调标签牌；点一下也推近
-      c.card = cellLabel({ name: c.level, color: INK.faint, sub: '暂无书籍', hint: '即将上架', muted: true });
-      c.card.scale.setScalar(1.5); c.card.position.set(0, 0, 0.03); root.add(c.card);
-      c.hot = 0;          // tick 里 hover 亮牌要用（不设的话 NaN，整张牌渲成黑的）
-      c.group = soonCard();
-      c.group.position.set(0, 0.09, -0.26); root.add(c.group);          // 抬一点：格口那块牌（1.5 倍大）从上往下看会压到卡的下缘，抬起来让底部那排类型小签躲开牌顶
     }
-  }
-    // 学段牌：每排左端一块竖排的铜边木牌（高中 / 初中 / 小学），像图书馆架子上的分区牌
-    for (const lv of LEVELS) {
-      const row = lv === '高中' ? ROW_HS : lv === '初中' ? ROW_CZ : ROW_XX;
-      const plate = levelPlate(lv);
-      plate.position.set(TAG_X, row.y, MOUTH - 0.03);
-      shelfG.add(plate);
-    }
+    // 学段牌：排左端立着的一块竖排铜边木牌（这一面架子是哪个学段），像图书馆架子上的分区牌
+    const plate = levelPlate(level);
+    plate.position.set(TAG_X, ROW.y, MOUTH - 0.03);
+    shelfG.add(plate);
     // ---- 每格格口一块看不见的“门板”：书和书之间的空处、牌子上面的空处也算指到、点到这一格（不然初中高中两组书中间那一块点不动） ----
     const doorMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
     for (const c of cells) {
@@ -310,7 +307,9 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
         h('div', { class: 'home-views' },
           h('button', { class: 'home-link', 'data-view': 'shelf', onclick: () => closeSheet() }, '书架'),
           h('button', { class: 'home-link', 'data-view': 'leaves', onclick: () => openLeaves(books, manifests, subjects, pagesOk) }, '活页'),
-          h('button', { class: 'home-link', 'data-view': 'knows', onclick: () => openKnows(books, manifests, subjects) }, '知识点')))),
+          h('button', { class: 'home-link', 'data-view': 'knows', onclick: () => openKnows(books, manifests, subjects) }, '知识点'),
+          h('span', { class: 'home-vsep' }),
+          LEVELS.map((lv) => h('button', { class: 'home-link', 'data-level': lv }, lv))))),          // 学段按钮：屋里一次只有一面架子，亮着的是现在这个（setLevel 切换）
     h('section', { class: 'home-notes' },
       last ? h('a', { class: 'note-card', href: bookHref(last.book) + (last.lesson ? `#live=${last.lesson}` : `#p=${last.page || 0}`) }, h('small', {}, '继续上次'), h('b', {}, last.title), h('span', {}, last.where)) : null,
       next ? h('a', { class: 'note-card next', href: next.href }, h('small', {}, last ? '接着学' : '从这里开始'), h('b', {}, next.title), h('span', {}, next.where)) : null),
@@ -323,6 +322,8 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
       OFFLINE ? h('a', { class: 'home-link', href: 'https://livebook.derekfuture.club/', target: '_blank', rel: 'noopener' }, '联网后可回网站下载新版') : null));
   document.body.append(ui);
   setTabs(null);          // 页签初亮：没有纸面开着的默认是“书架”
+  const setLevelTabs = () => ui.querySelectorAll('.home-views [data-level]').forEach((b) => b.classList.toggle('on', b.dataset.level === level));          // 学段按钮：亮现在屋里这一面
+  setLevelTabs();
   document.querySelector('#loader')?.classList.add('done');
 
   // ---- 机位：把要看的东西（几个点）放进屏幕上空出来的那块（上面是标题和搜索框，右边是便签，下面是按钮），尽量大 ----
@@ -363,7 +364,7 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   };
   const homeShot = (instant = false) => {
     stage.cameraOffsetX = 0;
-    stage.shot({ ...frame(boxPts(-SHELF.w / 2, SHELF.w / 2, 0, SHELF.h), THREE.MathUtils.degToRad(tall ? 45 : 16), { bottom: tall ? 76 : 112, minDist: 5.5 }), instant, minEl: 0.05 });          // 底部多留一截给页脚那行链接喘口气（反馈截图实测宽矮窗口里只剩 38px）；实验排挪走后架子矮了，minDist 跟着放低、书更大
+    stage.shot({ ...frame(boxPts(-SHELF.w / 2, SHELF.w / 2, 0, SHELF.h), THREE.MathUtils.degToRad(tall ? 45 : 16), { bottom: tall ? 76 : 112, minDist: 4.2 }), instant, minEl: 0.05 });          // 底部多留一截给页脚那行链接喘口气（反馈截图实测宽矮窗口里只剩 38px）；单排矮柜矮了，minDist 跟着放低、书更大
   };
   const cellShot = (c, instant = false) => {
     stage.cameraOffsetX = 0;
@@ -683,9 +684,9 @@ function windowLight(stage, target) {
   curtain.renderOrder = 50; curtain.frustumCulled = false; curtain.raycast = () => {}; sc.add(curtain);
   const L = (a, b, k) => a + (b - a) * k;
   let kNow = 0, nNow = 0, fogOff = 0;
-  // 雾从架子身后才开始（电脑上看全景时镜头离架子约 5.5）。手机竖着拿时镜头要退得更远才框得下，
+  // 雾从架子身后才开始（电脑上看全景时镜头离矮柜约 4.2）。手机竖着拿时镜头要退得更远才框得下，
   // 雾还按电脑的距离算的话，书和标签牌都蒙在雾里发黑。镜头比这个远多少，雾就往后挪多少
-  const FOG_REF = 5.5;
+  const FOG_REF = 4.2;
   const fog = () => { sc.fog.near = L(L(base.fN, dusk.fN + fogOff, kNow), NIGHT.fN, nNow); sc.fog.far = L(L(base.fF, dusk.fF + fogOff, kNow), NIGHT.fF, nNow); };
   const aimAt = target.clone(), home = target.clone();          // 窗光照着哪里：平时是那几科，摊开一科时挪到摊开的那一排（光的方向不变，影子还是朝右前方）
   const api = {
@@ -799,7 +800,7 @@ function woodTexture() {
 }
 function woodMat(tint = 0xffffff) { return new THREE.MeshLambertMaterial({ map: woodTexture(), color: tint }); }
 
-/** 架子：背板、两侧板、层板（底座、每个学段排的底、顶）、列隔板（学段排里格与格之间，按格子动态摆） */
+/** 架子（单排矮柜）：背板、两侧板、踢座（加高的底座）、一排的底板、顶、列隔板（格与格之间，按格子动态摆） */
 function shelfFurniture(group, cells) {
   const mid = SHELF.backZ + SHELF.depth / 2;
   const board = (w, h, d, x, y, z, tint) => {
@@ -809,15 +810,12 @@ function shelfFurniture(group, cells) {
   board(SHELF.w, SHELF.h, SHELF.t, 0, SHELF.h / 2, SHELF.backZ - SHELF.t / 2);                 // 背板
   board(SHELF.t, SHELF.h, SHELF.depth + SHELF.t, -(SHELF.w + SHELF.t) / 2, SHELF.h / 2, mid);
   board(SHELF.t, SHELF.h, SHELF.depth + SHELF.t, (SHELF.w + SHELF.t) / 2, SHELF.h / 2, mid);   // 两侧板
-  board(SHELF.w, ROW_XX.y, SHELF.depth, 0, ROW_XX.y / 2, mid, 0xe8dcc8);                          // 底座（浅一点，脚）：最底下一排的书就站在它上面
-  for (const row of [ROW_XX, ROW_CZ, ROW_HS]) board(SHELF.w, 0.03, SHELF.depth, 0, row.y - 0.015, mid);          // 每个学段排的底板
-  const capH = SHELF.h - (ROW_HS.y + ROW_HS.h);
-  board(SHELF.w, capH, SHELF.depth, 0, ROW_HS.y + ROW_HS.h + capH / 2, mid);                      // 顶
-  for (const lv of LEVELS) {          // 学段排里的列隔板：格与格之间一道，跟着格子走（加一门学科就多一道）
-    const rowCells = cells.filter((c) => c.level === lv && c.kind === 'subject');
-    const row = lv === '高中' ? ROW_HS : lv === '初中' ? ROW_CZ : ROW_XX;
-    for (const c of rowCells.slice(0, -1)) board(0.024, row.h + 0.03, 0.44, c.x1, row.y + row.h / 2, mid);
-  }
+  board(SHELF.w, ROW.y, SHELF.depth, 0, ROW.y / 2, mid, 0xe8dcc8);          // 踢座（浅一点的座）：这一排的书就站在它上面——像边柜一样有个高座，翻面预览的书才不会探到桌面底下
+  board(SHELF.w, 0.03, SHELF.depth, 0, ROW.y - 0.015, mid);          // 这一排的底板
+  const capH = SHELF.h - (ROW.y + ROW.h);
+  board(SHELF.w, capH, SHELF.depth, 0, ROW.y + ROW.h + capH / 2, mid);                      // 顶
+  const rowCells = cells.filter((c) => c.kind === 'subject');          // 列隔板：格与格之间一道，跟着格子走（加一门学科就多一道）
+  for (const c of rowCells.slice(0, -1)) board(0.024, ROW.h + 0.03, 0.44, c.x1, ROW.y + ROW.h / 2, mid);
 }
 
 /** 学段牌：排左端立着的一块竖排铜边木牌（高中 / 初中 / 小学），像图书馆架子上的分区牌 */
@@ -1216,7 +1214,7 @@ function searchBox(books, manifests) {
 
 // ---- 两个纸面视图（活页、知识点）共用的壳：同一时刻只开一个，× 或 Escape 合上，页签跟着亮灭 ----
 let shutSheet = null;          // 现在开着的纸面怎么合上（×、Escape、点“书架”页签都走它）
-const setTabs = (on) => document.querySelectorAll('.home-views button').forEach((b) => b.classList.toggle('on', b.dataset.view === (on || 'shelf')));
+const setTabs = (on) => document.querySelectorAll('.home-views button[data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === (on || 'shelf')));          // 只管视图页签；学段按钮另有亮灭（跟 level 走）
 function closeSheet() { shutSheet?.(); }
 function openSheet(kind, title, head, body) {
   shutSheet?.();          // 开新的先把旧的合上（旧的 Escape 监听也跟着卸掉）
