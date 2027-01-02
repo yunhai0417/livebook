@@ -430,6 +430,8 @@ body.mood .note-card { filter: brightness(.94) saturate(.95); }
 .ov-subj { margin: 0 2px 0 10px; padding: 4px 9px 3px; font: 700 13px/1 var(--song); letter-spacing: .2em; color: #fff; background: var(--c); border-radius: 5px 5px 0 0; }
 .ov-subj:first-child { margin-left: 0; }
 .ov-close { border: 0; background: none; font: 14px/1 var(--song); color: #8a7d64; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.ov-scope { flex: none; border: 1px solid rgba(42,47,61,.35); background: rgba(31,79,143,.04); padding: 6px 12px; font: 13px/1 var(--song); color: #6b5f48; border-radius: 999px; cursor: pointer; white-space: nowrap; }          /* 纸面标题旁的学段胶囊（⇄ 全部学段） */
+.ov-scope:hover { border-color: #1f4f8f; color: #1f4f8f; }
 .ov-body { overflow: auto; padding: 8px 26px 30px; }
 .ov-body h3 { margin: 22px 0 12px; font: 700 17px/1 var(--song); color: #2c3245; }
 .ov-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 16px; }

@@ -16,7 +16,7 @@ import { viewport } from '../ui/viewport.js';
 //   从地理世界回来倒着放：地球落回起飞的那个学段格，屋里的光再亮起来。
 //   活页视图：全部活页一面卡片墙——类型页签（实验/探究/观察/测量/活动/其他，各按数量排）+ 按科目分组，点卡直接翻到书里那一张（#live= 深链）；
 //   知识点视图：知识点 = 课本的节（books.json 的 sec 一一对应）——科目/册页签，一章一节卡（节名、课本页码、这一节几张活页做了几张、活页小签点开进书），
-//   还没做活页的节也亮着“活页还没做”，知识地图完整、看得出覆盖到哪儿。
+//   还没做活页的节也亮着“活页还没做”，知识地图完整、看得出覆盖到哪儿。两面纸默认跟着学段走（只摆这面架子的书），标题旁一枚胶囊 ⇄ 全部学段兜底。
 // 光：傍晚的太阳从左后方的窗户斜照进来，窗格的影子落在架子的背板和层板上，光里飘着一点浮尘。物理那束白光就是这窗光。
 // 屏幕上还有：继续上次 / 接着学（两张便签；接着学只推当前学段的书）、搜一节课或一张活页。
 import { feedbackButton, githubButton } from '../ui/community.js';
@@ -317,6 +317,17 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
     if (nextEl) notes.append(nextEl);
   };
   setNextNote();
+  // 纸面（活页/知识点）默认跟着架子上这面学段走（只摆这面架子的书），标题旁一枚胶囊 ⇄ 全部学段兜底；
+  //   本学段还没书（小学）起手就直接摆全部，不然一开就是一页空
+  let sheetAll = false;
+  const sheetScope = {
+    get all() { return sheetAll; }, flip: () => { sheetAll = !sheetAll; }, level: () => level,
+    books: () => (sheetAll ? books : books.filter((b) => levelOf(b) === level)),
+    subjects: () => (sheetAll ? subjects : subjects.map((s) => ({ ...s, books: s.books.filter((b) => levelOf(b) === level) })).filter((s) => s.books.length)),
+  };
+  const openScope = () => { sheetAll = !books.some((b) => levelOf(b) === level); };          // 每次开纸面都起手本学段（胶囊点了才全摆）
+  const showLeaves = () => { openScope(); openLeaves(sheetScope.books(), manifests, sheetScope.subjects(), pagesOk, sheetScope); };
+  const showKnows = () => { openScope(); openKnows(sheetScope.books(), manifests, sheetScope.subjects(), sheetScope); };
   const backBtn = h('button', { class: 'paper-btn', hidden: true, onclick: () => closeCell() }, '‹ 书架全景');
   const ui = h('div', { id: 'home' },
     h('header', { class: 'home-top' },
@@ -324,8 +335,8 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
       h('div', { class: 'home-find' }, searchBox(books, manifests),          // 找内容的放一起：搜索框，下面是三个视图页签
         h('div', { class: 'home-views' },
           h('button', { class: 'home-link', 'data-view': 'shelf', onclick: () => closeSheet() }, '书架'),
-          h('button', { class: 'home-link', 'data-view': 'leaves', onclick: () => openLeaves(books, manifests, subjects, pagesOk) }, '活页'),
-          h('button', { class: 'home-link', 'data-view': 'knows', onclick: () => openKnows(books, manifests, subjects) }, '知识点'),
+          h('button', { class: 'home-link', 'data-view': 'leaves', onclick: () => showLeaves() }, '活页'),
+          h('button', { class: 'home-link', 'data-view': 'knows', onclick: () => showKnows() }, '知识点'),
           h('span', { class: 'home-vsep' }),
           LEVELS.map((lv) => h('button', { class: 'home-link', 'data-level': lv, onclick: () => setLevel(lv) }, lv))))),          // 学段按钮：点了换一面架子（盖场切换，见 setLevel），亮着的是现在这个
     notes,
@@ -1254,11 +1265,11 @@ function searchBox(books, manifests) {
 let shutSheet = null;          // 现在开着的纸面怎么合上（×、Escape、点“书架”页签都走它）
 const setTabs = (on) => document.querySelectorAll('.home-views button[data-view]').forEach((b) => b.classList.toggle('on', b.dataset.view === (on || 'shelf')));          // 只管视图页签；学段按钮另有亮灭（跟 level 走）
 function closeSheet() { shutSheet?.(); }
-function openSheet(kind, title, head, body) {
+function openSheet(kind, title, head, body, extra) {
   shutSheet?.();          // 开新的先把旧的合上（旧的 Escape 监听也跟着卸掉）
   const sheet = h('div', { class: 'home-sheet' },
     h('div', { class: 'ov-paper' },
-      h('div', { class: 'ov-head' }, h('h2', {}, title), head, h('button', { class: 'ov-close' }, '合上 ×')),
+      h('div', { class: 'ov-head' }, h('h2', {}, title), extra, head, h('button', { class: 'ov-close' }, '合上 ×')),
       body));
   const esc = (e) => { if (e.key === 'Escape') close(); };
   const close = () => { sheet.remove(); removeEventListener('keydown', esc); shutSheet = null; setTabs(null); };
@@ -1270,17 +1281,19 @@ function openSheet(kind, title, head, body) {
   return close;
 }
 
-/** 活页视图：全部活页一面卡片墙——类型页签（实验/探究/观察/测量/活动/其他）筛着看，按科目、册分组；点卡进书翻到那一张（#live 深链） */
-function openLeaves(books, manifests, subjects, pagesOk) {
+/** 学段胶囊（纸面标题旁）：纸面默认只摆这面架子的书，这枚兜底 ⇄ 全部学段。点了就地重摆（refill 传新一批书），不重放开纸动画 */
+function scopePill(scope, refill) {
+  const btn = h('button', { class: 'ov-scope', title: '纸面默认跟着书架上的学段走，点一下摆出全部学段的' });
+  const set = () => { btn.textContent = scope.all ? `⇄ 只看${scope.level()}` : '⇄ 全部学段'; };          // 写的是点下去会看到的那个
+  btn.onclick = () => { scope.flip(); refill(scope.books(), scope.subjects()); set(); };
+  set();
+  return btn;
+}
+
+/** 活页视图：活页一面卡片墙——类型页签（实验/探究/观察/测量/活动/其他）筛着看，按科目、册分组；点卡进书翻到那一张（#live 深链）。
+ *  只摆传进来的书（bootHome 默认按学段滤好）；给了 scope，标题旁挂一枚学段胶囊，点了就地重摆 */
+function openLeaves(books, manifests, subjects, pagesOk, scope) {
   const all = [];          // 每张活页一条：归好类型，带上自己的书、页、缩略图的取景
-  for (const b of books) {
-    const c = getBook(b.id), seen = new Set();
-    for (const s of c.spots) {
-      if (seen.has(s.lesson)) continue;          // 同一张活页在书里挂两处也只排一张
-      seen.add(s.lesson);
-      all.push({ id: s.lesson, L: c.lessons[s.lesson], b, c, man: manifests[b.id], spot: s, type: xType(c.lessons[s.lesson]) });
-    }
-  }
   const card = (x) => {
     const [x0, y0, x1, y1] = x.spot.bbox, PW = x.man.pageSize[0], PH = x.man.pageSize[1], col = EXP_COLORS[x.type];
     const thumb = h('div', { class: pagesOk[x.b.id] ? 'ov-thumb' : 'ov-thumb nopage' }, pagesOk[x.b.id] ? null : x.L.fig);
@@ -1297,12 +1310,13 @@ function openLeaves(books, manifests, subjects, pagesOk) {
   };
   const body = h('div', { class: 'ov-body' });
   const types = h('div', { class: 'ov-tabs' });
+  let subs = subjects, cur = '';          // 现在摆着哪批书、亮着哪个类型页签——胶囊换学段重摆后还亮它
   const show = (t) => {
     types.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.type === t));
     body.innerHTML = ''; body.scrollTop = 0;
     const list = t ? all.filter((x) => x.type === t) : all;
-    if (!list.length) { body.append(h('p', { class: 'lv-empty' }, '还没有这一类的活页')); return; }
-    for (const s of subjects) {          // 按科目分组：色条当标题，册小标题领着各自的卡
+    if (!list.length) { body.append(h('p', { class: 'lv-empty' }, subs.length ? '还没有这一类的活页' : '这个学段还没有书')); return; }
+    for (const s of subs) {          // 按科目分组：色条当标题，册小标题领着各自的卡
       const bs = s.books.map((b) => [b, list.filter((x) => x.b.id === b.id)]).filter(([, xs]) => xs.length);
       if (!bs.length) continue;
       body.append(h('h3', {}, h('span', { class: 'ov-subj', style: `--c:${s.color}` }, `${s.publisher} ${s.name}`)));
@@ -1312,16 +1326,31 @@ function openLeaves(books, manifests, subjects, pagesOk) {
       }
     }
   };
-  for (const t of ['', ...Object.keys(EXP_COLORS)]) types.append(h('button', { 'data-type': t, style: `--c:${t ? EXP_COLORS[t] : '#1f4f8f'}`, onclick: () => show(t) }, `${t || '全部'} ${t ? all.filter((x) => x.type === t).length : all.length}`));
-  openSheet('leaves', '活页', types, body);
-  show('');
+  const fill = (bs, ss) => {          // 摆书（开纸面、胶囊换学段重摆都走它）：活页清单、类型页签计数按这批书重算
+    subs = ss; all.length = 0;
+    for (const b of bs) {
+      const c = getBook(b.id), seen = new Set();
+      for (const s of c.spots) {
+        if (seen.has(s.lesson)) continue;          // 同一张活页在书里挂两处也只排一张
+        seen.add(s.lesson);
+        all.push({ id: s.lesson, L: c.lessons[s.lesson], b, c, man: manifests[b.id], spot: s, type: xType(c.lessons[s.lesson]) });
+      }
+    }
+    types.innerHTML = '';
+    if (ss.length) for (const t of ['', ...Object.keys(EXP_COLORS)]) types.append(h('button', { 'data-type': t, style: `--c:${t ? EXP_COLORS[t] : '#1f4f8f'}`, onclick: () => show(cur = t) }, `${t || '全部'} ${t ? all.filter((x) => x.type === t).length : all.length}`));
+    show(cur);
+  };
+  openSheet('leaves', '活页', types, body, scope ? scopePill(scope, fill) : null);
+  fill(books, subjects);
 }
 
 /** 知识点视图：知识点 = 课本的节（整章没分节的“实验活动”“跨学科实践”就整章当一节）。科目/册页签，一章一节卡——节名、课本页码、
- *  这一节几张活页做了几张、活页小签点开进书；还没做活页的节也照常亮着（“活页还没做”淡字）：知识地图完整，看得出覆盖到哪儿 */
-function openKnows(books, manifests, subjects) {
+ *  这一节几张活页做了几张、活页小签点开进书；还没做活页的节也照常亮着（“活页还没做”淡字）：知识地图完整，看得出覆盖到哪儿。
+ *  只摆传进来的书（bootHome 默认按学段滤好）；给了 scope，标题旁挂一枚学段胶囊，点了就地重摆 */
+function openKnows(books, manifests, subjects, scope) {
   const body = h('div', { class: 'ov-body' });
   const tabs = h('div', { class: 'ov-tabs' });
+  let cur = null;          // 亮着哪一册——胶囊换学段重摆后，亮着的册还在就还亮它
   const chip = (bid, x) => {
     const col = EXP_COLORS[x.type];
     return h('a', { class: 'kn-chip' + (stamps.has(x.id) ? ' done' : ''), href: `${bookHref(bid)}#live=${x.id}`, style: `color:${col};background:${soften(col, 0.9)}` }, `${x.L.fig} ${x.L.title}`);
@@ -1362,12 +1391,19 @@ function openKnows(books, manifests, subjects) {
     });
     if (loose.length) body.append(h('h3', {}, '还没归到节'), h('div', { class: 'kn-grid' }, h('div', { class: 'kn-card loose' }, h('span', { class: 'kn-none' }, '这几张的页码、节名都没对上'), h('div', { class: 'kn-chips' }, loose.map((x) => chip(bid, x))))));
   };
-  for (const s of subjects) {          // 页签按科目分组：色块领着册按钮
-    tabs.append(h('span', { class: 'ov-subj', style: `--c:${s.color}` }, `${s.publisher} ${s.name}`));
-    for (const b of s.books) tabs.append(h('button', { 'data-id': b.id, style: `--c:${s.color}`, onclick: () => show(b.id) }, b.vol));
-  }
-  openSheet('knows', '知识点', tabs, body);
-  show(subjects[0].books[0].id);
+  const fill = (bs, ss) => {          // 摆书（开纸面、胶囊换学段重摆都走它）：册页签按这批书重建
+    tabs.innerHTML = '';
+    for (const s of ss) {          // 页签按科目分组：色块领着册按钮
+      tabs.append(h('span', { class: 'ov-subj', style: `--c:${s.color}` }, `${s.publisher} ${s.name}`));
+      for (const b of s.books) tabs.append(h('button', { 'data-id': b.id, style: `--c:${s.color}`, onclick: () => show(cur = b.id) }, b.vol));
+    }
+    const ids = ss.flatMap((s) => s.books.map((b) => b.id));
+    if (!ids.includes(cur)) cur = ids[0] || null;          // 亮着的册不在新一批里：换到第一本
+    if (cur) show(cur);
+    else { body.innerHTML = ''; body.append(h('p', { class: 'lv-empty' }, '这个学段还没有书')); }
+  };
+  openSheet('knows', '知识点', tabs, body, scope ? scopePill(scope, fill) : null);
+  fill(books, subjects);
 }
 
 // 归类型（活页视图、知识点的小签都用）：和书上栏目的叫法对齐，杂名并进“活动”，没标的算“其他”
