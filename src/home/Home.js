@@ -1,11 +1,13 @@
 import { viewport } from '../ui/viewport.js';
-// 首页分三个区（顶部栏三个页签）：书架（3D）· 活页（HTML 卡片墙）· 知识点（HTML 知识地图）。
-//   书架：一张书桌，靠里立着一面大书架（图书馆里那种木头大书架）——书的家；书桌中间空着：从架上拿一本书下来，摊在桌上读。
-//   架子按学段分区（高中、初中、小学各一排，排左端立一块竖排的铜边学段牌），一排里一格归一科 × 一学段，几科就分几格（加一门学科自动分窄点）：
-//   格口立着标签牌（学段、版本、几册、几张活页），格里书立放着、书脊朝外写着字（楷体书名＋小字册名），
+// 首页分三个区（顶部栏三个页签：书架 · 活页 · 知识点），页签右边还有一组学段按钮（高中 初中 小学）。
+//   书架（3D）：一张书桌，靠里立着一面矮书架（图书馆里那种木头边柜）——书的家；书桌中间空着：从架上拿一本书下来，摊在桌上读。
+//   一次只见一个学段的架子：矮柜一排，一格归一科，几科就分几格（加一门学科自动分窄点），左端立一块竖排的铜边学段牌；
+//   格口立着标签牌（版本、几册、几张活页），格里书立放着、书脊朝外写着字（楷体书名＋小字册名），
 //   格右边摆着这一科的一件东西——物理：三棱镜（一束白光进去，散开成彩虹）；
 //   化学：锥形瓶（蓝色的硫酸铜溶液）；数学：圆规；地理：复古地球仪（球面就是地理世界那颗地球，按此刻真实的太阳分昼夜）；生物：学生显微镜。
-//   还没书的学段整排放一块“分组卡”占位（淡色虚线轮廓 + 一排类型小签，“暂无书籍 · 即将上架”，不摆装饰道具）。
+//   没书的学段（小学）整面放一块“分组卡”占位（淡色虚线轮廓 + 一排类型小签，“暂无书籍 · 即将上架”，不摆装饰道具）。
+//   点学段按钮换架子：一帧截图盖住整间屋，底下拆旧架搭新学段的，机位硬切，截图淡出——窗光雾色跟着新机位一起换好，不闪帧。
+//   起手学段：回书架那本书的学段（书得飞回自己那格）> 地理球起飞的学段 > 上次点过的（localStorage）> 初中；只有亲手点按钮才记进 localStorage。
 // 两级看：全景看整面架子；点一格推近看格里的书（书脊上的字这时才看得清）。指着一本书它会抬起一点，旁边浮出小纸条（哪一册、翻到哪、活页做了几张）；
 //   点一本书：它先从架上抽出来、翻个身停在格口外头，封面正对镜头（翻面预览，像拿在手里轻轻晃；纸条这时候说“再点一下拿到书桌看”）；
 //   再点它，才飞下来落在书桌中间，变成书里那本书（封面在飞来的路上换高清的）；点别处就倒着塞回那一排。从书里回来：书先合上，换页面时拿书里最后一帧盖着，
@@ -16,7 +18,7 @@ import { viewport } from '../ui/viewport.js';
 //   知识点视图：知识点 = 课本的节（books.json 的 sec 一一对应）——科目/册页签，一章一节卡（节名、课本页码、这一节几张活页做了几张、活页小签点开进书），
 //   还没做活页的节也亮着“活页还没做”，知识地图完整、看得出覆盖到哪儿。
 // 光：傍晚的太阳从左后方的窗户斜照进来，窗格的影子落在架子的背板和层板上，光里飘着一点浮尘。物理那束白光就是这窗光。
-// 屏幕上还有：继续上次 / 接着学（两张便签）、搜一节课或一张活页。
+// 屏幕上还有：继续上次 / 接着学（两张便签；接着学只推当前学段的书）、搜一节课或一张活页。
 import { feedbackButton, githubButton } from '../ui/community.js';
 import * as THREE from 'three';
 import { getBook, bookList, bookHref, getManifest, fileUrl, OFFLINE } from '../content/index.js';
@@ -125,7 +127,13 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   const globeMeshes = new Set();          // 地理的地球仪（初中、高中两格各一个）：点它不是推近格子，是进地理世界
   let geoLevel = null; try { geoLevel = sessionStorage.getItem('livebook.geoLevel'); } catch { /* 隐私模式 */ }
   let geoCell = null;          // 地理的格：进世界时球从点的那格起飞；从世界回来落回那格，没记就落第一个
-  let level = LEVELS.find((x) => x === localStorage.getItem('livebook.level')) || '初中';          // 现在屋里是哪个学段的架子（setLevel 写回 localStorage）
+  // 回书架的凭据提前读：起手搭哪个学段的架子按它定——要回来的那本书的学段（书飞回架得找得到自己那格）
+  //   > 地理球起飞的学段（球落回起飞的那格）> 上次点的学段 > 初中。只有点学段按钮才写 localStorage，这里只是这一场用用，不写回
+  let backFrom = null;
+  try { backFrom = sessionStorage.getItem('livebook.homeFrom'); sessionStorage.removeItem('livebook.homeFrom'); } catch { /* 隐私模式 */ }
+  const backLv = books.find((b) => b.id === backFrom);
+  let level = (backLv && levelOf(backLv)) || (LEVELS.includes(geoLevel) ? geoLevel : null)
+    || LEVELS.find((x) => x === localStorage.getItem('livebook.level')) || '初中';          // 现在屋里是哪个学段的架子
 
   function buildShelf() {
     if (shelfG) { group.remove(shelfG); disposeTree(shelfG); }          // 重建：旧架子整层收走，书一本一本收，旧纸条撤掉
@@ -298,7 +306,17 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   // ---- 屏幕上的东西（都做成纸） ----
   const saved = JSON.parse(localStorage.getItem('livebook.last') || 'null');
   const last = books.some((b) => b.id === saved?.book) ? saved : null;
-  const next = nextLesson(books, last);
+  // 便签：「继续上次」哪本书都好，跟着人走（不按学段滤）；「接着学／从这里开始」只在这面架子的书里找下一张没做的活页
+  const notes = h('section', { class: 'home-notes' },
+    last ? h('a', { class: 'note-card', href: bookHref(last.book) + (last.lesson ? `#live=${last.lesson}` : `#p=${last.page || 0}`) }, h('small', {}, '继续上次'), h('b', {}, last.title), h('span', {}, last.where)) : null);
+  let nextEl = null;
+  const setNextNote = () => {          // 换学段时换一张（小学还没书 → 没这张便签）
+    nextEl?.remove();
+    const n = nextLesson(books.filter((b) => levelOf(b) === level), last);
+    nextEl = n ? h('a', { class: 'note-card next', href: n.href }, h('small', {}, last ? '接着学' : '从这里开始'), h('b', {}, n.title), h('span', {}, n.where)) : null;
+    if (nextEl) notes.append(nextEl);
+  };
+  setNextNote();
   const backBtn = h('button', { class: 'paper-btn', hidden: true, onclick: () => closeCell() }, '‹ 书架全景');
   const ui = h('div', { id: 'home' },
     h('header', { class: 'home-top' },
@@ -309,10 +327,8 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
           h('button', { class: 'home-link', 'data-view': 'leaves', onclick: () => openLeaves(books, manifests, subjects, pagesOk) }, '活页'),
           h('button', { class: 'home-link', 'data-view': 'knows', onclick: () => openKnows(books, manifests, subjects) }, '知识点'),
           h('span', { class: 'home-vsep' }),
-          LEVELS.map((lv) => h('button', { class: 'home-link', 'data-level': lv }, lv))))),          // 学段按钮：屋里一次只有一面架子，亮着的是现在这个（setLevel 切换）
-    h('section', { class: 'home-notes' },
-      last ? h('a', { class: 'note-card', href: bookHref(last.book) + (last.lesson ? `#live=${last.lesson}` : `#p=${last.page || 0}`) }, h('small', {}, '继续上次'), h('b', {}, last.title), h('span', {}, last.where)) : null,
-      next ? h('a', { class: 'note-card next', href: next.href }, h('small', {}, last ? '接着学' : '从这里开始'), h('b', {}, next.title), h('span', {}, next.where)) : null),
+          LEVELS.map((lv) => h('button', { class: 'home-link', 'data-level': lv, onclick: () => setLevel(lv) }, lv))))),          // 学段按钮：点了换一面架子（盖场切换，见 setLevel），亮着的是现在这个
+    notes,
     h('footer', { class: 'home-foot' }, backBtn),          // 推近一格时的“‹ 书架全景”
     homeLine(          // 左下角一行浅色小字：作者小签（指着出二维码）· 反馈与建议 · GitHub · 下载离线版（作者 2026-11-10：首页各种按钮太乱，收成一行）
       authorCard(),
@@ -327,7 +343,7 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   document.querySelector('#loader')?.classList.add('done');
 
   // ---- 机位：把要看的东西（几个点）放进屏幕上空出来的那块（上面是标题和搜索框，右边是便签，下面是按钮），尽量大 ----
-  let open = null, leaving = null, hoverSc = null, hoverB = null, hoverT = null, other = null, preview = null;
+  let open = null, leaving = null, busy = false, hoverSc = null, hoverB = null, hoverT = null, other = null, preview = null;          // busy：换学段那一瞬（截图盖着底下拆架子），谁的输入都不理
   const frame = (pts, el, { bottom = 76, minDist = 0, center = false } = {}) => {          // 下面只剩左下角一行小字：给桌上的几科多留点地方
     const ph = viewport.width <= 760, top = ui.querySelector('.home-top')?.getBoundingClientRect();
     const rect = { l: ph ? 8 : 56, r: viewport.width - (ph ? 8 : 56), t: ph && top ? top.bottom + 14 : 150, b: viewport.height - bottom };          // 手机：左右几乎贴边、从标题栏下面开始，桌上的几摞书尽量大、好点
@@ -404,7 +420,7 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
 
   // ---- 推近一格、退回全景、拿一本书 ----
   function openCell(c) {
-    if ((!c?.subject && c?.kind !== 'soon') || open === c || leaving) return;          // 小学那排没书也放进来：推近了看“即将上架”的牌
+    if ((!c?.subject && c?.kind !== 'soon') || open === c || leaving || busy) return;          // 小学那排没书也放进来：推近了看“即将上架”的牌
     if (open) closeCell(true);
     open = c; backBtn.hidden = false;
     for (const g of items) if (g.userData.cell === c) g.userData.midCover();          // 推近了：飞下来的路上会看到封面，给这一格贴上中等的封面
@@ -418,7 +434,7 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
     if (!quick) { homeShot(); mood.focus(null); }
   }
   function openBook(id) {
-    if (leaving) return;
+    if (leaving || busy) return;
     if (id.startsWith('dili-')) {          // 地理：先进地理世界，这本书转到正前方（球从书所在的那个学段格起飞）
       const g0 = items.find((x) => x.userData.id === id);
       return goWorld(g0?.userData.cell || cells.find((c) => c.subject?.name === '地理'), id);
@@ -432,10 +448,34 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
     move(g, deskPose(g), 'todesk'); moodT = 0; moodRate = 1 / 0.8;          // 书飞过去的这一秒里，光回到书里白天的样子
     setTimeout(() => deskShot(g.userData), 160);
   }
+  // ---- 换学段：一帧截图盖住整间屋，底下把旧架子整层拆了搭新学段的，机位硬切，截图再淡出（同进地理世界 toWorld 的手法）。
+  //   不做材质渐变：三面架子家具长一个样，淡过去只会看到两层架子叠着的鬼影；窗光、雾、机位全硬切，反正都盖着 ----
+  function setLevel(lv) {
+    if (lv === level || leaving || landing || busy || waitCover) return;
+    level = lv;
+    try { localStorage.setItem('livebook.level', lv); } catch { /* 隐私模式 */ }
+    setLevelTabs();
+    closeSheet();          // 开着活页/知识点纸面：先合上
+    if (open) closeCell(true);          // 推近着格：回去（镜头不用退，截图盖着）；预览着的书下面整层一起拆，不用再演塞回去
+    preview = null;
+    hoverSc = hoverB = hoverT = other = null;
+    mood.focus(null);
+    busy = true;
+    const img = document.createElement('img'); img.className = 'inpage-snap'; img.src = stage.snapshot(); document.body.append(img);
+    img.decode().catch(() => {}).then(() => {          // 截图真的盖上了再拆（不然会露出一帧拆了一半的架子）
+      buildShelf();          // 木纹、地球贴图都 userData.shared，disposeTree 不收：拆了重建不伤
+      homeShot(true);          // 硬切：截图还盖着，镜头一步到位
+      busy = false;
+      setNextNote();          // “接着学”便签换到这面架子的书里找
+      img.classList.add('out');          // 盖场截图淡出
+      setTimeout(() => img.remove(), 360);
+    });
+  }
+
   // 地理：地球仪的球从架子上飞起来、越来越大，飞到地理世界一打开时地球在屏幕上的位置和大小（earthCircle），这一帧盖着换页面——两个球叠在一起
   function goWorld(cell, focus) {
     const s = cell?.subject;
-    if (leaving || !s) return;
+    if (leaving || busy || !s) return;
     unpreview(true);          // 手里有书在预览：先塞回去再走
     const f = focus || (last?.book && cell.books.some((b) => b.id === last.book) ? last.book : cell.books[0].id);
     leaving = { world: true, cell, t: 0, focus: f }; ui.classList.add('leaving'); canvas.style.cursor = ''; hoverSc = null;
@@ -501,7 +541,7 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   };
   const canvas = document.getElementById('c'), ac = new AbortController(), on = { signal: ac.signal };
   canvas.addEventListener('pointermove', (e) => {
-    if (leaving || landing) return;
+    if (leaving || landing || busy) return;
     aim(e);
     if (open) {
       hoverB = pickBook(); hoverSc = null;
@@ -517,7 +557,7 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   }, on);
   canvas.addEventListener('pointerleave', () => { hoverSc = hoverB = hoverT = null; }, on);
   canvas.addEventListener('click', (e) => {
-    if (leaving || landing) return;
+    if (leaving || landing || busy) return;
     aim(e);
     const { cell, obj } = hitCell();
     const s = cell?.subject;
@@ -538,12 +578,10 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
     }
     if (s || cell?.kind === 'soon') openCell(cell);
   }, on);
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && open && !leaving && !document.querySelector('.home-sheet')) closeCell(); }, on);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && open && !leaving && !busy && !document.querySelector('.home-sheet')) closeCell(); }, on);
 
   // ---- 从书里回来（点了“‹ 书架”）：那本书先在书桌中间，揭开盖着的截图以后回到摊开的那一排里 ----
-  let backFrom = null;
-  try { backFrom = sessionStorage.getItem('livebook.homeFrom'); sessionStorage.removeItem('livebook.homeFrom'); } catch { /* 隐私模式 */ }
-  const ret = items.find((g) => g.userData.id === backFrom);
+  const ret = items.find((g) => g.userData.id === backFrom);          // 回书架的凭据 bootHome 开头已经读过了
   let fromWorld = null;
   try { fromWorld = JSON.parse(sessionStorage.getItem('livebook.homeFromWorld') || 'null'); sessionStorage.removeItem('livebook.homeFromWorld'); } catch { /* 隐私模式 */ }
   let waitCover = null, landing = null;
@@ -573,7 +611,7 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
     window.__dropSnap?.();
   } else { homeShot(true); window.__dropSnap?.(); }
   stage.onResize = () => {
-    if (leaving) return;
+    if (leaving || busy) return;
     tall = tallDesk();          // 手机转成竖着拿：镜头抬高一点往下看
     if (preview && preview.userData.mode === 'preview') { preview.userData.to = previewPose(preview); return previewShot(preview.userData.cell, preview, true); }          // 手里这本：翻身的仰角、大小跟新镜头走
     if (open) cellShot(open, true); else homeShot(true);
@@ -648,7 +686,7 @@ export async function bootHome(stage, { enterBook = null, enterWorld = null } = 
   };
   stage.updaters.add(tick);
   stage.start();
-  window.__home = { stage, items, subjects, cells, openBook, openCell, closeCell, goWorld, hit: (x, y) => { aim({ clientX: x, clientY: y }); const { cell, obj } = hitCell(); return { cell: cell ? (cell.subject?.name || cell.kind) : null, ci: cell ? cells.indexOf(cell) : -1, door: !!obj?.userData.door }; } };          // 给测试、录屏脚本用（同书里的 window.__lb）；hit：屏幕上这一点拾取到了哪一格（ci：格在 cells 里的序号，探针按格身份比，不看名字——初中高中两排同名科目）
+  window.__home = { stage, get items() { return items; }, get cells() { return cells; }, get subjects() { return subjects; }, get level() { return level; }, get busy() { return busy; }, setLevel, openBook, openCell, closeCell, goWorld, hit: (x, y) => { aim({ clientX: x, clientY: y }); const { cell, obj } = hitCell(); return { cell: cell ? (cell.subject?.name || cell.kind) : null, ci: cell ? cells.indexOf(cell) : -1, door: !!obj?.userData.door }; } };          // 给测试、录屏脚本用（同书里的 window.__lb）；items/cells/level/busy 用 getter：setLevel 重建架子后引用不旧；hit：屏幕上这一点拾取到了哪一格（ci：格在 cells 里的序号，探针按格身份比，不看名字）
 }
 
 /**
@@ -1226,6 +1264,7 @@ function openSheet(kind, title, head, body) {
   const close = () => { sheet.remove(); removeEventListener('keydown', esc); shutSheet = null; setTabs(null); };
   sheet.querySelector('.ov-close').onclick = close;
   addEventListener('keydown', esc);
+  shutSheet = close;          // ×、Escape、“书架”页签、setLevel 都从这儿合上——漏了这行 closeSheet 一直空转
   document.body.append(sheet);
   setTabs(kind);
   return close;
